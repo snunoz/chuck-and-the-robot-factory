@@ -1,0 +1,77 @@
+'use strict';
+
+/* Chuck and the Robot Factory — browser game engine and local practice feedback.
+ * Live AI evaluation is provided ONLY by the optional server.mjs backend.
+ * Challenge authoring is deliberately data-driven: edit LEVELS to add content.
+ */
+const WALLS = [
+  ['#############','#...#.......#','#...........#','#..##.......#','#...........#','#......##...#','#...........#','#...........#','#############'],
+  ['#############','#.....#.....#','#...........#','#..#........#','#..#....##..#','#...........#','#.....#.....#','#...........#','#############'],
+  ['#############','#...........#','#...#.......#','#...#.......#','#.......#...#','#.......#...#','#..#........#','#...........#','#############'],
+  ['#############','#.....#.....#','#...........#','#..##.......#','#........#..#','#........#..#','#...........#','#.....#.....#','#############'],
+  ['#############','#...........#','#..#.....#..#','#..#........#','#......##...#','#...........#','#..#........#','#...........#','#############']
+];
+
+const LEVELS = [
+  {
+    id:1, label:'The Assembly Line', short:'ARITHMETIC', subtitle:'Power up the basic assembly equipment.',
+    skill:'Arithmetic Operators', operatorTags:['+','-','*','/','%'],
+    lesson:'Arithmetic operators let C calculate with numbers. Addition (+) combines quantities, subtraction (-) takes away, multiplication (*) scales them, division (/) splits them, and remainder (%) returns what is left after integer division.',
+    example:'int bolts = 3 + 4;  // bolts = 7\nint packs = 3 * 4;  // packs = 12\nint boxes = 10 / 2; // boxes = 5',
+    caution:'In C, dividing two integers performs integer division: 7 / 2 evaluates to 3, not 3.5.',
+    recap:'Arithmetic operators helped Chuck add bolts, multiply gear sets, and divide supplies into equal groups.',
+    map:WALLS[0], items:[
+      {id:'a1',type:'battery',x:3,y:2,title:'Power Cell',prompt:'The machine has 3 units of power and receives 4 more. Which operator produces a total of 7?',code:'int power = 3 ? 4;',options:['+','-','*','/'],correct:'+',outcome:'7',teach:'The + operator adds its two operands: 3 + 4 is 7.',terms:['add','plus','sum','total','combine','together','seven','7']},
+      {id:'a2',type:'gear',x:9,y:3,title:'Gear Assembly',prompt:'A machine builds 3 batches of 4 gears each. Which operator calculates 12 gears?',code:'int gears = 3 ? 4;',options:['+','-','*','/'],correct:'*',outcome:'12',teach:'The * operator multiplies 3 by 4 to produce 12.',terms:['multipl','times','product','batch','repeat','twelve','12']},
+      {id:'a3',type:'key',x:5,y:6,title:'Exit Key',prompt:'Ten parts are split evenly into two bins. Which operator gives 5 parts per bin?',code:'int eachBin = 10 ? 2;',options:['+','-','*','/'],correct:'/',outcome:'5',teach:'The / operator divides. Since both operands are integers, 10 / 2 gives the integer 5.',terms:['divid','quotient','split','half','each','five','5']}
+    ]
+  },
+  {
+    id:2,label:'Power Management',short:'ASSIGNMENT',subtitle:'Manage Chuck’s power and inventory in place.',skill:'Assignment Operators',operatorTags:['=','+=','-=','*=','/='],
+    lesson:'Assignment operators update variables. The = operator assigns a value. Compound assignments perform a calculation AND assign the updated value to the same variable: x += 3 is shorthand for x = x + 3.',
+    example:'int power = 5;\npower += 3; // power is now 8\npower -= 2; // power is now 6',
+    caution:'Remember: = assigns a value; == compares two values for equality. They are not interchangeable.',
+    recap:'Compound assignment operators let Chuck modify existing variables without rewriting the full expression.',
+    map:WALLS[1],items:[
+      {id:'b1',type:'battery',x:4,y:2,title:'Power Cell',prompt:'Power starts at 5. Add 3 more and store the updated total in the same variable.',code:'int power = 5;\npower ? 3;',options:['+=','-=','*=','/='],correct:'+=',outcome:'8',teach:'power += 3 is shorthand for power = power + 3, so power changes from 5 to 8.',terms:['add','plus','increase','update','assign','eight','8','shorthand','power +']},
+      {id:'b2',type:'gear',x:10,y:4,title:'Cooling Cog',prompt:'The robot has 9 coolant packs and uses 2. Update its inventory to 7.',code:'int packs = 9;\npacks ? 2;',options:['+=','-=','*=','/='],correct:'-=',outcome:'7',teach:'packs -= 2 subtracts 2 and writes the new value back to packs: 9 - 2 = 7.',terms:['subtract','minus','decrease','remove','update','seven','7']},
+      {id:'b3',type:'key',x:5,y:7,title:'Exit Key',prompt:'Three gear bundles are quadrupled. Update the existing variable to 12.',code:'int bundles = 3;\nbundles ? 4;',options:['+=','-=','*=','/='],correct:'*=',outcome:'12',teach:'bundles *= 4 multiplies its current value by 4 and stores 12 back into bundles.',terms:['multip','times','product','quadrupl','update','twelve','12']}
+    ]
+  },
+  {
+    id:3,label:'The Counter Room',short:'INCREMENT / DECREMENT',subtitle:'Calibrate machine counters one step at a time.',skill:'Increment & Decrement',operatorTags:['++','--','prefix','postfix'],
+    lesson:'The ++ operator increases a variable by exactly one, while -- decreases it by one. As standalone statements, count++ and ++count both add one. Inside larger expressions, prefix changes the value before using it, while postfix uses the old value first.',
+    example:'int count = 5;\ncount++;        // count is 6\n--count;        // count is 5\nint seen = ++count; // both are 6',
+    caution:'Prefix ++x evaluates to the updated value; postfix x++ yields the old value, even though x still increases.',
+    recap:'Increment and decrement made Chuck adjust counters one step at a time, including a prefix operation.',
+    map:WALLS[2],items:[
+      {id:'c1',type:'battery',x:5,y:2,title:'Counter Battery',prompt:'The charge counter is 5. Increase it by exactly one using a single operator.',code:'int charge = 5;\ncharge?;',options:['++','--','+=','=='],correct:'++',outcome:'6',teach:'charge++ increments charge by one, from 5 to 6.',terms:['increment','increase','add','one','six','6']},
+      {id:'c2',type:'gear',x:9,y:3,title:'Counter Gear',prompt:'The heat counter is 5. Decrease it by exactly one.',code:'int heat = 5;\nheat?;',options:['++','--','+=','=='],correct:'--',outcome:'4',teach:'heat-- decrements heat by one, from 5 to 4.',terms:['decrement','decrease','subtract','one','four','4']},
+      {id:'c3',type:'key',x:5,y:7,title:'Exit Key',prompt:'The count starts at 2. Increment BEFORE storing its value in snapshot, so both variables become 3.',code:'int count = 2;\nint snapshot = ?count;',options:['++','--','+=','=='],correct:'++',outcome:'3',teach:'The prefix expression ++count increments count to 3 first, then evaluates to 3, which is assigned to snapshot.',terms:['prefix','before','first','increment','increase','three','3']}
+    ]
+  },
+  {
+    id:4,label:'Quality Control',short:'COMPARISON',subtitle:'Teach Chuck to inspect and compare sensor readings.',skill:'Comparison Operators',operatorTags:['==','!=','>','<','>=','<='],
+    lesson:'Comparison operators test relationships between values. In C, equality is ==, inequality is !=, and >, <, >=, <= handle ordering. Comparison results evaluate to 1 when true and 0 when false.',
+    example:'int bolts = 4;\nint match = (bolts == 4); // 1 (true)\nint extra = (bolts > 5); // 0 (false)',
+    caution:'A single = changes a variable. A double == checks whether values are equal.',
+    recap:'Comparison operators let Chuck check equality and thresholds to decide when a machine is ready.',
+    map:WALLS[3],items:[
+      {id:'d1',type:'battery',x:4,y:2,title:'Sensor Cell',prompt:'A sensor reads 8. The machine is ready when the value is at least 5 (including exactly 5).',code:'int ready = 8 ? 5;',options:['>=','>','<=','=='],correct:'>=',outcome:'1',teach:'The >= operator asks whether the left value is greater than or equal to the right value. 8 >= 5 is true (1).',terms:['greater','equal','at least','minimum','eight','8','true','1']},
+      {id:'d2',type:'gear',x:8,y:5,title:'Inspector Gear',prompt:'The inspection should pass only when the number of bolts is exactly 4.',code:'int bolts = 4;\nint pass = bolts ? 4;',options:['=','==','!=','>'],correct:'==',outcome:'1',teach:'The == operator compares for equality. Here 4 == 4 evaluates to 1 (true); = would assign instead.',terms:['equal','same','match','exact','compar','true','1']},
+      {id:'d3',type:'key',x:5,y:7,title:'Exit Key',prompt:'The sensor reads 2. Check whether that value is strictly greater than 5 (which will be false).',code:'int tooHot = 2 ? 5;',options:['>=','>','<=','=='],correct:'>',outcome:'0',teach:'The > operator checks strict greater-than. 2 > 5 is false, so C evaluates it to 0.',terms:['greater','strict','more','less','false','zero','0']}
+    ]
+  },
+  {
+    id:5,label:'The Final Gate',short:'LOGICAL',subtitle:'Combine conditions and unlock the central reactor.',skill:'Logical Operators',operatorTags:['&&','||','!'],
+    lesson:'Logical operators combine or invert conditions. && means both conditions must be true. || means at least one must be true. ! reverses truth: !0 is 1, and !nonzero is 0. C treats zero as false and nonzero as true.',
+    example:'int hasKey = 1, hasPower = 1;\nint open = hasKey && hasPower; // 1\nint alert = !hasPower;        // 0',
+    caution:'&& and || short-circuit in C: the right side is skipped if the left side already determines the result.',
+    recap:'Chuck has mastered boolean logic: AND requires both conditions, OR needs at least one, and NOT reverses truth.',
+    map:WALLS[4],items:[
+      {id:'e1',type:'battery',x:5,y:3,title:'Reactor Cell',prompt:'The reactor must have BOTH a key and power to activate.',code:'int hasKey = 1, power = 1;\nint activate = hasKey ? power;',options:['&&','||','!','=='],correct:'&&',outcome:'1',teach:'Logical AND (&&) is true only when both operands are true. 1 && 1 evaluates to 1.',terms:['and','both','true','together','require','1']},
+      {id:'e2',type:'gear',x:10,y:5,title:'Backup Relay',prompt:'The power supply is off (0), but backup is on (1). The relay activates if EITHER is on.',code:'int power = 0, backup = 1;\nint active = power ? backup;',options:['&&','||','!','=='],correct:'||',outcome:'1',teach:'Logical OR (||) is true if either condition is true. 0 || 1 evaluates to 1.',terms:['or','either','at least one','one','true','backup','1']},
+      {id:'e3',type:'key',x:6,y:7,title:'Master Key',prompt:'The alarm flag is 0. Reverse the false value to make safe equal to true (1).',code:'int alarm = 0;\nint safe = ?alarm;',options:['&&','||','!','=='],correct:'!',outcome:'1',teach:'Logical NOT (!) negates truth. Since alarm is 0 (false), !alarm evaluates to 1 (true).',terms:['not','negat','invert','revers','opposite','false','true','1']}
+    ]
+  }
+];
