@@ -29,6 +29,7 @@ const MACHINE_EFFECTS = {
 const ICONS = {battery:'⚡',gear:'⚙',key:'🗝'};
 const ITEM_NAMES = {battery:'Power Cell',gear:'Gear Part',key:'Exit Key'};
 const STORAGE_KEY = 'chuck-factory-unlocked-v1';
+const PROGRESS_KEY = 'chuck-factory-progress-v2';
 const OPERATOR_MEANINGS = {'+':'adds values','-':'subtracts the right value','*':'multiplies values','/':'divides the left value by the right','+=':'adds to the variable and stores the result','-=':'subtracts from the variable and stores the result','*=':'multiplies the variable and stores the result','/=':'divides the variable and stores the result','++':'increases a variable by one','--':'decreases a variable by one','==':'compares values for equality','!=':'compares whether values differ','=':'assigns a value instead of comparing','>':'tests strict greater-than','>=':'tests greater-than or equal-to','<=':'tests less-than or equal-to','&&':'requires both conditions to be true','||':'requires at least one condition to be true','!':'reverses a truth value'};
 const canvas = document.querySelector('#factoryCanvas');
 const ctx = canvas.getContext('2d');
@@ -40,7 +41,81 @@ const W = 13, H = 9, T = 70;
 let levelIndex = 0, collected = new Set(), player = {x:1,y:1,vx:1,vy:1};
 let challenge = null, chosen = null, tutorOnline = false, submitting = false;
 let lockedByModal = false, unlocked = 1, lastMove = 0, toastTimeout, lastMachineResult = null;
-try { unlocked = Math.max(1,Math.min(LEVELS.length,Number(localStorage.getItem(STORAGE_KEY))||1)); } catch {}
+// Keep compatibility with older saves that only recorded the highest unlocked sector.
+try { unlocked = Math.max(1, Math.min(LEVELS.length, Number(localStorage.getItem(STORAGE_KEY)) || 1)); } catch {}
+
+let completedLevels = new Set();
+let savedItems = {};
+let completedItems = {};
+let currentLevelId = LEVELS[Math.max(0, unlocked - 1)].id;
+let replayLevelId = null;
+
+function validItemIds(l, ids) {
+  if (!Array.isArray(ids)) return [];
+  const allowed = new Set(l.items.map(item => item.id));
+  return [...new Set(ids.filter(id => allowed.has(id)))];
+}
+
+function restoreProgress() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null'); }
+  catch (error) { console.warn('Invalid saved game; using legacy progress.', error); }
+
+  if (data && typeof data === 'object' && Array.isArray(data.completedLevels)) {
+    completedLevels = new Set(data.completedLevels.filter(id =>
+      LEVELS.some(l => l.id === id)
+    ));
+
+    for (const l of LEVELS) {
+      const key = String(l.id);
+      savedItems[key] = validItemIds(l, data.savedItems?.[key]);
+      if (completedLevels.has(l.id)) {
+        // A completed sector retains its full recovery record even during replay.
+        completedItems[key] = validItemIds(l, data.completedItems?.[key]);
+        if (!completedItems[key].length) completedItems[key] = l.items.map(item => item.id);
+      }
+    }
+
+    if (LEVELS.some(l => l.id === data.currentLevelId)) {
+      currentLevelId = data.currentLevelId;
+    }
+    if (LEVELS.some(l => l.id === data.replayLevelId) && completedLevels.has(data.replayLevelId)) {
+      replayLevelId = data.replayLevelId;
+    }
+    const savedUnlocked = Number(data.unlocked);
+    if (Number.isInteger(savedUnlocked)) {
+      unlocked = Math.max(unlocked, Math.min(LEVELS.length, Math.max(1, savedUnlocked)));
+    }
+    for (const l of LEVELS) {
+      if (completedLevels.has(l.id)) unlocked = Math.max(unlocked, Math.min(LEVELS.length, l.id + 1));
+    }
+  } else {
+    // Prior releases used 'unlocked' as an implicit record of earlier completed levels.
+    for (let i = 0; i < unlocked - 1; i++) {
+      completedLevels.add(LEVELS[i].id);
+      completedItems[LEVELS[i].id] = LEVELS[i].items.map(item => item.id);
+    }
+  }
+  if (!LEVELS.some((l, i) => l.id === currentLevelId && i < unlocked)) {
+    currentLevelId = LEVELS[Math.max(0, unlocked - 1)].id;
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+      unlocked,
+      currentLevelId,
+      replayLevelId,
+      completedLevels: [...completedLevels],
+      savedItems,
+      completedItems
+    }));
+    localStorage.setItem(STORAGE_KEY, String(unlocked));
+  } catch (error) { console.warn('Could not save game progress.', error); }
+}
+
+restoreProgress();
 
 function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function level(){return LEVELS[levelIndex];}
@@ -53,7 +128,21 @@ function show(html){modal.innerHTML=html;overlay.hidden=false;lockedByModal=true
 function hide(){overlay.hidden=true;lockedByModal=false;modal.innerHTML='';}
 function toast(message){toastEl.textContent=message;toastEl.classList.add('visible');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toastEl.classList.remove('visible'),2500);}
 function pad(n){return String(n).padStart(2,'0');}
-function updateNav(){nav.innerHTML=LEVELS.map((l,i)=>`<button type="button" class="level-link ${i===levelIndex?'active':''} ${i+1<unlocked?'complete':''}" data-level="${i}" ${i+1>unlocked?'disabled title="Finish the previous level to unlock"':''}><span class="level-num">${i+1<unlocked?'✓':pad(l.id)}</span><span class="level-info"><strong>${esc(l.label)}</strong><small>${esc(l.short)}</small></span>${i+1>unlocked?'<span class="level-lock">⌁</span>':''}</button>`).join('');nav.querySelectorAll('[data-level]').forEach(el=>el.addEventListener('click',()=>beginLevel(Number(el.dataset.level))));}
+function updateNav() {
+  nav.innerHTML = LEVELS.map((l, i) => {
+    const complete = completedLevels.has(l.id);
+    const locked = i + 1 > unlocked;
+    return `<button type="button" class="level-link ${i === levelIndex ? 'active' : ''} ${complete ? 'complete' : ''}"
+      data-level="${i}" ${locked ? 'disabled title="Finish the previous level to unlock"' : ''}>
+      <span class="level-num">${complete ? '✓' : pad(l.id)}</span>
+      <span class="level-info"><strong>${esc(l.label)}</strong><small>${esc(l.short)}</small></span>
+      ${locked ? '<span class="level-lock">⌁</span>' : ''}
+    </button>`;
+  }).join('');
+  nav.querySelectorAll('[data-level]').forEach(button =>
+    button.addEventListener('click', () => beginLevel(Number(button.dataset.level)))
+  );
+}
 function buildGroupedItemChecklist(items) {
   const groups = new Map();
 
@@ -144,7 +233,78 @@ function updateUI() {
   updateNav();
 }
 
-function beginLevel(idx){if(idx<0||idx>=LEVELS.length||idx+1>unlocked)return;levelIndex=idx;collected=new Set();lastMachineResult=null;player={x:1,y:1,vx:1,vy:1};chosen=null;challenge=null;updateUI();showLesson();}
+function showCompletedLevel() {
+  const l = level();
+  const recovered = completedItems[l.id] || l.items.map(item => item.id);
+  const grouped = new Map();
+  for (const item of l.items.filter(item => recovered.includes(item.id))) {
+    grouped.set(item.type, (grouped.get(item.type) || 0) + 1);
+  }
+  const recoveredText = [...grouped.entries()]
+    .map(([type, count]) => `${count} × ${ITEM_NAMES[type] || type}`).join(', ') || 'No items recorded';
+  const acquiredSkills = LEVELS.filter(entry => completedLevels.has(entry.id))
+    .map(entry => entry.skill).join(' • ');
+
+  show(`<div class="modal-brow">✓ SECTOR ${pad(l.id)} / PREVIOUSLY COMPLETED</div>
+    <div class="award">🏆</div><h2>Sector Cleared</h2>
+    <p>You have already mastered <strong>${esc(l.skill)}</strong>. Your progress is saved.</p>
+    <div class="score-list">
+      <div class="score-row"><span>PARTS RECOVERED</span><strong>${recovered.length} / ${l.items.length}</strong></div>
+      <div class="score-row"><span>ITEMS</span><strong>${esc(recoveredText)}</strong></div>
+      <div class="score-row"><span>SKILL ACQUIRED</span><strong>${esc(l.skill)}</strong></div>
+    </div>
+    <div class="lesson-note"><strong>YOUR ACQUIRED SKILLS</strong><p>${esc(acquiredSkills)}</p></div>
+    <p>${esc(l.recap)}</p>
+    <div class="modal-actions">
+      <button id="replayCompleted" class="secondary-button" type="button">REPLAY THIS SECTOR →</button>
+      ${levelIndex + 1 < LEVELS.length && levelIndex + 2 <= unlocked
+        ? '<button id="continueCompleted" class="primary-button" type="button">CONTINUE TO NEXT SECTOR →</button>' : ''}
+    </div>`);
+  document.querySelector('#replayCompleted').addEventListener('click', () => beginLevel(levelIndex, true));
+  const continueButton = document.querySelector('#continueCompleted');
+  if (levelIndex + 1 < LEVELS.length && levelIndex + 2 <= unlocked) {
+    continueButton.addEventListener('click', () => beginLevel(levelIndex + 1));
+  }
+}
+
+function beginLevel(idx, replay = false) {
+  if (idx < 0 || idx >= LEVELS.length || idx + 1 > unlocked) return;
+  levelIndex = idx;
+  const l = level();
+  currentLevelId = l.id;
+  const complete = completedLevels.has(l.id);
+
+  if (replay) {
+    // A replay starts from zero, but completion history stays untouched.
+    replayLevelId = l.id;
+    savedItems[l.id] = [];
+    collected = new Set();
+  } else if (complete && replayLevelId !== l.id) {
+    // Show earned items when revisiting a completed sector.
+    collected = new Set(validItemIds(l, completedItems[l.id]));
+  } else {
+    // Restore interrupted first playthroughs and interrupted replays.
+    collected = new Set(validItemIds(l, savedItems[l.id]));
+  }
+
+  lastMachineResult = null;
+  const lastRecovered = [...l.items].reverse().find(item => collected.has(item.id));
+  if (lastRecovered) {
+    const effect = MACHINE_EFFECTS[lastRecovered.id] || [`C result: ${lastRecovered.outcome}`, lastRecovered.teach];
+    lastMachineResult = {
+      expression: lastRecovered.code.replace('?', lastRecovered.correct),
+      value: effect[0], description: effect[1]
+    };
+  }
+  player = { x: 1, y: 1, vx: 1, vy: 1 };
+  chosen = null;
+  challenge = null;
+  submitting = false;
+  saveProgress();
+  updateUI();
+  if (complete && !replay && replayLevelId !== l.id) showCompletedLevel();
+  else showLesson();
+}
 function showLesson(){const l=level();show(`<div class="modal-brow">✦ NEW SKILL ACQUIRED — SECTOR ${pad(l.id)}</div><span class="lesson-label">CHUCK TRAINING / ${esc(l.short)}</span><h2>${esc(l.skill)}</h2><p>${esc(l.lesson)}</p><div class="operator-tags">${l.operatorTags.map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="code-card"><div class="code-label">C PROGRAMMING EXAMPLE</div><pre>${esc(l.example)}</pre></div><div class="lesson-note">${esc(l.caution)}</div><div class="hardware-link"><strong>FACTORY / HARDWARE CONNECTION</strong><div>${esc(HARDWARE_LINKS[levelIndex])}</div></div><div class="modal-actions"><button class="primary-button" id="startLevel" type="button">LET'S EXPLORE →</button></div>`);document.querySelector('#startLevel').addEventListener('click',()=>{hide();toast(`Chuck learned ${l.skill}! Find the glowing parts.`);});}
 function showChallenge(item){challenge=item;chosen=null;submitting=false;show(`<div class="modal-brow">ITEM DISCOVERED — ${esc(level().short)} TEST</div><h2>Earn your ${esc(item.title)}.</h2><p>Choose the missing operator, then explain <strong>why it works in C</strong>. Chuck only earns this part after a correct answer.</p><div class="challenge-item"><div class="big-item-icon">${ICONS[item.type]}</div><div><strong>${esc(item.title)}</strong><small>CHALLENGE ${level().items.indexOf(item)+1} OF ${requiredItems()}</small></div></div><p class="modal-question">${esc(item.prompt)}</p><div class="code-card"><div class="code-label">FILL IN THE QUESTION MARK (?)</div><pre>${esc(item.code)}</pre></div><div class="field-label">01 / CHOOSE THE OPERATOR</div><div class="operator-choices" id="choices">${item.options.map(option=>`<button type="button" class="operator-choice" data-operator="${esc(option)}">${esc(option)}</button>`).join('')}</div><label class="field-label" for="predictedValue">02 / PREDICT THE C RESULT</label><div class="value-predict"><input id="predictedValue" type="text" maxlength="11" inputmode="text" autocomplete="off" spellcheck="false" placeholder="e.g. 7" aria-describedby="predictHint"><span id="predictHint">Enter the integer result (up to 10 digits, with an optional minus sign).</span></div><label class="field-label" for="why">03 / EXPLAIN YOUR REASONING</label><textarea class="answer-area" id="why" maxlength="900" required aria-describedby="whyHint" placeholder="For example: This operator ... because ..."></textarea><div id="whyHint" class="tutor-caption">Explain the operation and its result (18–900 characters). <span id="whyCount">0 / 900</span></div><div id="feedback" class="feedback hide" role="status" aria-live="polite"><strong id="feedbackTitle"></strong><p id="feedbackBody"></p></div><div id="runtimePreview" class="runtime-preview hide" role="status"><strong>✓ C EXPRESSION APPLIED TO THE FACTORY</strong><pre id="completedCode"></pre><p id="runtimeExplanation"></p></div><div class="tutor-caption" id="tutorCaption">${tutorOnline?'LIVE AI TUTOR EVALUATES EXPLANATIONS':'OFFLINE PRACTICE CHECKER — KEYWORD HEURISTICS, NOT AI'}</div><div class="modal-actions"><button class="secondary-button" type="button" id="cancelChallenge">BACK TO MAP</button><button class="primary-button" type="button" id="submitAnswer">CHECK ANSWER →</button><button class="primary-button hide" type="button" id="collectItem">COLLECT ${ICONS[item.type]} →</button></div>`);document.querySelectorAll('[data-operator]').forEach(el=>el.addEventListener('click',()=>{chosen=el.dataset.operator;document.querySelectorAll('.operator-choice').forEach(btn=>btn.classList.toggle('selected',btn.dataset.operator===chosen));}));document.querySelector('#why').addEventListener('input',event=>{document.querySelector('#whyCount').textContent=`${event.target.value.length} / ${EXPLANATION_MAX}`;});document.querySelector('#cancelChallenge').addEventListener('click',()=>{challenge=null;hide();toast('Step onto that part again to retry.');});document.querySelector('#submitAnswer').addEventListener('click',checkAnswer);document.querySelector('#collectItem').addEventListener('click',collectItem);}
 const EXPLANATION_MIN = 18, EXPLANATION_MAX = 900;
@@ -243,9 +403,16 @@ async function checkAnswer() {
   if(result.correct){document.querySelector('#submitAnswer').classList.add('hide');document.querySelector('#collectItem').classList.remove('hide');document.querySelector('#cancelChallenge').classList.add('hide');document.querySelector('#why').disabled=true;document.querySelector('#predictedValue').disabled=true;document.querySelectorAll('[data-operator]').forEach(btn=>btn.disabled=true);const runtime=document.querySelector('#runtimePreview');runtime.classList.remove('hide');document.querySelector('#completedCode').textContent=challenge.code.replace('?',challenge.correct);document.querySelector('#runtimeExplanation').textContent=`C result: ${challenge.outcome}. ${challenge.teach} This result enables the item recovery mechanism.`;}
   else{submit.disabled=false;submit.textContent='RECHECK ANSWER →';}submitting=false;
 }
-function collectItem(){if(!challenge||collected.has(challenge.id))return;const name=challenge.title;const effect=MACHINE_EFFECTS[challenge.id] || [`C result: ${challenge.outcome}`,challenge.teach];lastMachineResult={expression:challenge.code.replace('?',challenge.correct),value:effect[0],description:effect[1]};collected.add(challenge.id);challenge=null;hide();updateUI();toast(`${name} collected! ${collected.size}/${requiredItems()} parts recovered.`);if(allItemsCollected())setTimeout(()=>toast('EXIT UNLOCKED — head to the orange gate!'),700);}
+function collectItem(){if(!challenge||collected.has(challenge.id))return;const name=challenge.title;const effect=MACHINE_EFFECTS[challenge.id] || [`C result: ${challenge.outcome}`,challenge.teach];lastMachineResult={expression:challenge.code.replace('?',challenge.correct),value:effect[0],description:effect[1]};collected.add(challenge.id);savedItems[level().id]=[...collected];saveProgress();challenge=null;hide();updateUI();toast(`${name} collected! ${collected.size}/${requiredItems()} parts recovered.`);if(allItemsCollected())setTimeout(()=>toast('EXIT UNLOCKED — head to the orange gate!'),700);}
 function tryMove(dx,dy){if(lockedByModal)return;const now=Date.now();if(now-lastMove<75)return;lastMove=now;const nx=player.x+dx,ny=player.y+dy;const line=level().map[ny];if(!line||line[nx]==='#'||line[nx]===undefined)return;if(nx===11&&ny===7){if(!allItemsCollected()){const missing=requiredItems()-collected.size;toast(`EXIT LOCKED — find ${itemCountLabel(missing)} more.`);return;}player.x=nx;player.y=ny;completeLevel();return;}player.x=nx;player.y=ny;const item=level().items.find(p=>p.x===nx&&p.y===ny&&!collected.has(p.id));if(item)showChallenge(item);}
-function completeLevel(){const l=level();const next=l.id+1;if(next>unlocked){unlocked=Math.min(next,LEVELS.length);try{localStorage.setItem(STORAGE_KEY,String(unlocked));}catch{}}updateNav();if(levelIndex===LEVELS.length-1){show(`<div class="modal-brow">TRAINING COMPLETE / ALL SYSTEMS ONLINE</div><div class="award">🏆</div><h2>Chuck is officially a C operator pro.</h2><p>You collected all ${totalChallenges()} factory parts and practiced arithmetic, assignment, increment/decrement, comparison, and logical operators.</p><div class="lesson-note">${esc(l.recap)}</div><div class="score-list"><div class="score-row"><span>SECTORS COMPLETED</span><strong>${LEVELS.length} / ${LEVELS.length}</strong></div><div class="score-row"><span>CHALLENGES MASTERED</span><strong>${totalChallenges()} / ${totalChallenges()}</strong></div><div class="score-row"><span>EXIT STATUS</span><strong>FACTORY CLEARED ✓</strong></div></div><div class="modal-actions"><button id="replay" class="primary-button" type="button">REPLAY FROM SECTOR 01 →</button></div>`);document.querySelector('#replay').addEventListener('click',()=>beginLevel(0));}
+function completeLevel(){const l=level();
+  completedLevels.add(l.id);
+  completedItems[l.id]=[...collected];
+  savedItems[l.id]=[...collected];
+  if(replayLevelId===l.id)replayLevelId=null;
+  unlocked=Math.max(unlocked,Math.min(l.id+1,LEVELS.length));
+  saveProgress();
+  updateNav();if(levelIndex===LEVELS.length-1){show(`<div class="modal-brow">TRAINING COMPLETE / ALL SYSTEMS ONLINE</div><div class="award">🏆</div><h2>Chuck is officially a C operator pro.</h2><p>You collected all ${totalChallenges()} factory parts and practiced arithmetic, assignment, increment/decrement, comparison, and logical operators.</p><div class="lesson-note">${esc(l.recap)}</div><div class="score-list"><div class="score-row"><span>SECTORS COMPLETED</span><strong>${LEVELS.length} / ${LEVELS.length}</strong></div><div class="score-row"><span>CHALLENGES MASTERED</span><strong>${totalChallenges()} / ${totalChallenges()}</strong></div><div class="score-row"><span>EXIT STATUS</span><strong>FACTORY CLEARED ✓</strong></div></div><div class="modal-actions"><button id="replay" class="primary-button" type="button">REPLAY FROM SECTOR 01 →</button></div>`);document.querySelector('#replay').addEventListener('click',()=>beginLevel(0,true));}
 else{show(`<div class="modal-brow">✓ SECTOR ${pad(l.id)} CLEARED</div><div class="award">${l.id===1?'🔧':l.id===2?'🔋':l.id===3?'⚙️':'🛠️'}</div><h2>Nice work, operator!</h2><p>${esc(l.recap)}</p><div class="score-list"><div class="score-row"><span>PARTS RECOVERED</span><strong>${requiredItems()} / ${requiredItems()}</strong></div><div class="score-row"><span>NEW SKILL</span><strong>${esc(l.skill)}</strong></div><div class="score-row"><span>NEXT SECTOR</span><strong>${esc(LEVELS[levelIndex+1].label)}</strong></div></div><div class="modal-actions"><button id="nextLevel" class="primary-button" type="button">NEXT SECTOR →</button></div>`);document.querySelector('#nextLevel').addEventListener('click',()=>beginLevel(levelIndex+1));}}
 
 // The game map is painted with canvas shapes: no assets, frameworks, or build step needed.
@@ -264,6 +431,19 @@ function draw(time){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle=
   for(const item of level().items)if(!collected.has(item.id))drawItem(item,time);drawRobot(time);
   ctx.font='10px monospace';ctx.textAlign='left';ctx.fillStyle='#62838a';ctx.fillText('SECTOR '+pad(level().id)+' / ACTIVE',78,37);requestAnimationFrame(draw);
 }
-function initEvents(){document.addEventListener('keydown',event=>{if(event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement)return;const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[event.code];if(d){event.preventDefault();tryMove(...d);}if(event.code==='Escape'&&!overlay.hidden&&challenge&&!submitting){hide();challenge=null;}});document.querySelector('#helpButton').addEventListener('click',()=>{if(challenge)return;showLesson();});document.querySelector('#resetButton').addEventListener('click',()=>{if(confirm('Reset all saved level progress and restart at Sector 01?')){unlocked=1;try{localStorage.removeItem(STORAGE_KEY);}catch{}beginLevel(0);}});}
+function initEvents(){document.addEventListener('keydown',event=>{if(event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement)return;const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[event.code];if(d){event.preventDefault();tryMove(...d);}if(event.code==='Escape'&&!overlay.hidden&&challenge&&!submitting){hide();challenge=null;}});document.querySelector('#helpButton').addEventListener('click',()=>{if(challenge)return;showLesson();});document.querySelector('#resetButton').addEventListener('click',()=>{if(confirm('Reset all saved level progress and restart at Sector 01?')){
+  unlocked=1;
+  completedLevels.clear();
+  savedItems={};
+  completedItems={};
+  replayLevelId=null;
+  currentLevelId=LEVELS[0].id;
+  try{localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(PROGRESS_KEY);}catch{}
+  beginLevel(0);
+}});}
 async function checkTutorConnection(){if(location.protocol==='file:')return;try{const controller=new AbortController();const tid=setTimeout(()=>controller.abort(),2500);const res=await fetch('/api/status',{signal:controller.signal});clearTimeout(tid);const data=await res.json();tutorOnline=!!data.aiEnabled;const badge=document.querySelector('#tutorMode');badge.textContent=tutorOnline?'● LIVE AI TUTOR':'● PRACTICE CHECKER';badge.classList.toggle('live',tutorOnline);}catch{tutorOnline=false;}}
-initEvents();beginLevel(0);checkTutorConnection();requestAnimationFrame(draw);
+initEvents();
+const resumeIndex=LEVELS.findIndex(l=>l.id===currentLevelId);
+beginLevel(resumeIndex>=0&&resumeIndex<unlocked?resumeIndex:Math.max(0,unlocked-1));
+checkTutorConnection();
+requestAnimationFrame(draw);
