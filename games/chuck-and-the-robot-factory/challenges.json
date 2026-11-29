@@ -33,6 +33,28 @@
     "skill": "Arithmetic Operators"
   },
   {
+    "levelId": 1,
+    "id": "a4",
+    "title": "Subtraction Cell",
+    "prompt": "The machine has 14 bolts and uses 6. Choose the operator that calculates the remaining bolts, then predict the result.",
+    "code": "int remaining = 14 ? 6;",
+    "correct": "-",
+    "outcome": "8",
+    "teach": "Subtraction removes 6 from 14, leaving 8 bolts.",
+    "skill": "Arithmetic Operators"
+  },
+  {
+    "levelId": 1,
+    "id": "a5",
+    "title": "Remainder Gear",
+    "prompt": "Chuck packs 17 gears into groups of 5. Choose the operator that returns the leftover gears, then predict the result.",
+    "code": "int leftover = 17 ? 5;",
+    "correct": "%",
+    "outcome": "2",
+    "teach": "The % operator returns the remainder of integer division. 17 divided by 5 leaves 2 gears.",
+    "skill": "Arithmetic Operators"
+  },
+  {
     "levelId": 2,
     "id": "b1",
     "title": "Power Cell",
@@ -63,6 +85,39 @@
     "correct": "*=",
     "outcome": "12",
     "teach": "bundles *= 4 multiplies its current value by 4 and stores 12 back into bundles.",
+    "skill": "Assignment Operators"
+  },
+  {
+    "levelId": 2,
+    "id": "b4",
+    "title": "Reset Cell",
+    "prompt": "Power starts at 9. Replace its value with 4 without comparing or adding. Predict the final power.",
+    "code": "int power = 9;\npower ? 4;",
+    "correct": "=",
+    "outcome": "4",
+    "teach": "The = operator assigns 4 to power, replacing its previous value of 9.",
+    "skill": "Assignment Operators"
+  },
+  {
+    "levelId": 2,
+    "id": "b5",
+    "title": "Division Gear",
+    "prompt": "Chuck has 15 supply packs. Divide the stored count by 4 using compound assignment and predict its final integer value.",
+    "code": "int packs = 15;\npacks ? 4;",
+    "correct": "/=",
+    "outcome": "3",
+    "teach": "The /= operator divides and stores the result back into packs. Integer division truncates 15 / 4 to 3.",
+    "skill": "Assignment Operators"
+  },
+  {
+    "levelId": 2,
+    "id": "b6",
+    "title": "Remainder Relay",
+    "prompt": "Chuck has 17 parts. Store only the remainder after dividing by 5 using compound assignment. Predict the final parts value.",
+    "code": "int parts = 17;\nparts ? 5;",
+    "correct": "%=",
+    "outcome": "2",
+    "teach": "The %= operator computes the remainder and stores it back into parts. 17 % 5 is 2.",
     "skill": "Assignment Operators"
   },
   {
