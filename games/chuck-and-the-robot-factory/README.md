@@ -39,9 +39,9 @@ Every operator challenge involves *doing* something in the factory: correct C an
 
 ## Randomization, saving, and replay
 
-- **Procedural mazes:** Each new sector attempt uses a randomized, connected maze. All required parts and the exit remain reachable.
+- **Procedural mazes:** Entering a sector for the first time generates a connected maze; explicitly replaying a completed sector generates a new one. Refreshing preserves the current maze. All required parts and the exit remain reachable.
 - **Randomized collectibles:** Machine parts spawn on separate reachable floor tiles; they never overlap Chuck's starting tile or the exit.
-- **Varied arithmetic:** The challenge objectives remain tied to their operators, but numerical values, expected results, and accompanying explanations vary between attempts. Unsolved questions are refreshed on reload; already solved items keep their values.
+- **Randomized question values:** The challenge objectives remain tied to their C operators, but numerical values, expected results, and accompanying explanations vary. Unsolved questions get new values on reload; already collected items keep the values used to solve them.
 - **Saved progress:** Browser `localStorage` remembers unlocked and completed sectors, collected items, acquired-skills history, and the current maze and item positions. Progress is specific to the browser profile and website origin, not synced across devices.
 - **Replay:** Completed sectors can be replayed with new mazes and collectible positions without erasing completion achievements. A full reset is also available.
 
@@ -49,7 +49,7 @@ There is no separate infinite mode: **sector replay and progress reset provide r
 
 ## Offline explanation feedback
 
-The game checks the chosen operator and predicted numerical result deterministically, then evaluates the student's written reasoning using a **lightweight offline practice heuristic**. The heuristic checks for relevant concepts, minimum explanation length, and some common minor spelling errors.
+The game checks the chosen operator and predicted numerical result deterministically, then evaluates the student's written reasoning using a **rule-based offline practice heuristic**. It checks for relevant concepts, minimum explanation length, reasoning indicators, and some minor spelling errors.
 
 **This offline feedback is not AI** and is not a comprehensive semantic understanding system. It may accept weak explanations or reject correct paraphrases. The lesson hints and C result checks remain available without an internet connection.
 
@@ -71,11 +71,11 @@ The game is implemented with HTML, CSS, and vanilla JavaScript. No frontend fram
 | `thumbnail.png` | Course gallery thumbnail |
 | `server.mjs` / `challenges.json` | Legacy optional AI-backend files; see note below |
 
-## Deployment and optional AI backend
+## Deployment and legacy backend files
 
 **Recommended course deployment:** Serve the game's files as static assets at `games/chuck-and-the-robot-factory/`. The full gameplay and offline feedback function without a backend. GitHub Pages can host these static files.
 
-The repository also contains an *experimental/legacy* `server.mjs` implementation for optional OpenAI-based explanation grading. **Do not treat this backend as production-ready or fully compatible with the current game.** Its static-file allowlist predates the modular scripts, and `challenges.json` contains older fixed-value challenge data rather than the current 30 randomized questions. The backend must be updated and tested against the final frontend before claiming live AI grading works. Never place an API key in frontend files or the repository.
+The directory retains **legacy, optional** `server.mjs` and `challenges.json` files from an earlier experiment with AI grading. They are **not used for the tested static release**. They do not serve the current modular frontend or represent all 30 randomized questions correctly. No AI service is part of the released gameplay; never put an API key in frontend files or the repository.
 
 On a static host, requests to `/api/status` can return 404; the frontend continues with the **PRACTICE CHECKER**. No live AI service is needed for the assignment's core gameplay.
 
@@ -83,6 +83,6 @@ On a static host, requests to `/api/status` can return 404; the frontend continu
 
 The game is designed for modern desktop browsers and has been playtested for sector progression, keyboard movement, operator challenges, maze generation, collection and replay, and saved progress. The final submission should still be checked from its deployed URL for missing assets and browser console errors.
 
-Known limitations: offline reasoning feedback is heuristic; no cloud save or student accounts; no on-screen/mobile movement controls; optional live AI integration requires a separate backend update.
+Known limitations: the explanation checker is heuristic rather than a semantic evaluator; there are no cloud saves or student accounts; mobile/touch movement controls are not provided. Legacy backend files are unsupported for the current release.
 
 **Course project:** CSC 3501 — Computer Organization and Design.
