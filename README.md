@@ -1,65 +1,52 @@
 # Chuck and the Robot Factory
 
-An HTML5, browser-based educational game for learning C operators. Built as a playable prototype from the one-page **Chuck And The Robot Factory** project brief.
+**Chuck and the Robot Factory** is a self-contained HTML5 educational game developed for **CSC 3501 — Computer Organization and Design (Fall 2026)**. Players guide Chuck through five factory sectors, practice C operators, recover machine parts, and unlock the exit to advance.
 
-## Play now (no setup)
+The released game is **fully playable offline** in a modern desktop browser. Its answer checker uses **deterministic operator/result validation and rule-based heuristics for written explanations—not generative AI**. No account, API key, or paid service is required.
 
-1. Download/extract the project ZIP.
-2. Open `index.html` in Chrome, Firefox, Safari, or Edge.
-3. Read the mini-lesson, click **LET'S EXPLORE**, and move Chuck with **WASD**, **arrow keys**, or the onscreen buttons.
-4. Move onto each glowing factory part, select the missing C operator, and write an explanation in your own words.
-5. Collect the battery, gear, and key. Step on the orange exit gate to unlock the next sector.
+## Play
 
-All five levels and their 15 challenges work offline. Offline **practice feedback is a lightweight keyword-and-length heuristic, NOT an AI**: it can accept a weak answer or reject a good paraphrase. A real AI evaluator is supported through the optional backend below.
+The playable submission is located at:
 
-## Enable real AI explanation feedback (optional)
+[`games/chuck-and-the-robot-factory/`](games/chuck-and-the-robot-factory/)
 
-Requires Node.js 18+ and an OpenAI API key (usage may incur API charges):
+Open [`games/chuck-and-the-robot-factory/index.html`](games/chuck-and-the-robot-factory/index.html) in a desktop browser. For a consistent local origin, from the repository root run:
 
 ```bash
-cd chuck_robot_factory
-export OPENAI_API_KEY="your_api_key_here"    # macOS/Linux; do NOT paste into game.js
-node server.mjs
+python3 -m http.server 8000
 ```
 
-Visit http://127.0.0.1:3000/ in a browser. The green status label switches to **LIVE AI TUTOR**. API keys stay server-side. By default, the backend uses the `gpt-4.1-mini` model via the OpenAI Responses API; override with `OPENAI_MODEL` if needed. On a remote deployment, serve the Node app behind HTTPS and add production authentication/abuse protection.
+Then visit <http://localhost:8000/games/chuck-and-the-robot-factory/>.
 
-**Without a key:** `node server.mjs` still serves the game, but uses offline practice feedback. Double-clicking `index.html` also works offline.
+Use **WASD** or **arrow keys** to move. Step onto glowing parts to choose the missing C operator, predict the integer result, and explain the reasoning. Collect all parts and reach the exit. Review a lesson with **?** or reset saved progress with **↻**.
 
-## Project structure
+## Educational content
 
-| File | Purpose |
-| --- | --- |
-| `index.html` | Semantic HTML page, controls, and pop-up containers |
-| `styles.css` | Responsive factory-inspired UI |
-| `game.js` | Level definitions, canvas rendering, movement, question/feedback loop, local progress |
-| `challenges.json` | Server-side answer key for the 15 challenges |
-| `server.mjs` | Optional local static server and private API proxy for live AI grading |
-| `TEST_PLAN.md` | Manual acceptance tests and roadmap |
+| Sector | Subject | Challenges |
+| --- | --- | ---: |
+| 1 — The Assembly Line | Arithmetic: `+`, `-`, `*`, `/`, `%` | 5 |
+| 2 — Power Management | Assignment: `=`, `+=`, `-=`, `*=`, `/=`, `%=` | 6 |
+| 3 — The Counter Room | Increment/decrement: `++`, `--`, prefix/postfix | 7 |
+| 4 — Quality Control | Comparisons: `==`, `!=`, `>`, `<`, `>=`, `<=` | 6 |
+| 5 — The Final Gate | Logical: `&&`, `||`, `!` | 6 |
+| **Total** | | **30** |
 
-## Learning progression
+## Features
 
-| Level | Operator category | Three items/questions |
-| --- | --- | --- |
-| 1: Assembly Line | Arithmetic (`+`, `-`, `*`, `/`, `%`) | Add, multiply, divide |
-| 2: Power Management | Assignment (`=`, `+=`, `-=`, `*=`, `/=`) | Add-assign, subtract-assign, multiply-assign |
-| 3: Counter Room | Increment/decrement (`++`, `--`) | Postfix increment, decrement, prefix increment |
-| 4: Quality Control | Comparisons (`==`, `!=`, `>`, `<`, `>=`, `<=`) | Greater/equal, equality, strict greater-than |
-| 5: Final Gate | Logical (`&&`, `||`, `!`) | AND, OR, NOT |
+- **Procedurally generated mazes** with reachable exits and randomized collectible positions.
+- **Randomized numeric values** for unanswered C challenges; operator concepts stay consistent.
+- **Offline heuristic feedback** for written explanations, including concept matching and limited spelling tolerance. It can sometimes reject valid paraphrases or accept weak reasoning.
+- **Saved progress** using browser `localStorage`: collected parts, unlocked/completed sectors, and layouts survive refreshes.
+- **Sector replay** with fresh mazes and parts, plus an option to reset all progress.
+- **Keyboard controls** and a modular vanilla JavaScript engine; no frontend framework or build step.
 
-## GitHub deployment
+## Documentation and testing
 
-The frontend is static and can be placed on GitHub Pages. However, **GitHub Pages cannot host `server.mjs`**; the live AI grading endpoint must be deployed independently to a server or serverless function with its own secret. This prototype assumes the API endpoint shares the same origin. Without that server, GitHub Pages uses the offline practice checker.
+- [Game README](games/chuck-and-the-robot-factory/README.md) — gameplay instructions, file structure, mechanics, and known limitations.
+- [TEST_PLAN.md](TEST_PLAN.md) — acceptance criteria, reported playtests, final verification checklist, and release steps.
 
-## Technical details and design decisions
+The core game uses the offline checker. Legacy optional backend files may be present in the game directory but are **not required for or part of the tested static release**.
 
-- Uses HTML, CSS, and vanilla JavaScript, no framework, no bundler, no paid packages.
-- Canvas renderer draws Chuck, obstacles, tiles, collectibles, and the exit; no copyrighted game graphics.
-- Browser localStorage remembers highest unlocked sector. In-progress item collection resets when switching or reloading levels.
-- Each challenge checks operator choice deterministically. The AI evaluates the *written reasoning*, not the operator itself.
-- The AI is **not** required for the core game to remain playable; its live feedback is the main feature still requiring an API key, deployment and testing.
-- The source document is a conceptual plan; in this prototype, each of the five categories is represented by one level. Not every operator in the tutorial has its own challenge yet.
+## Course submission
 
-### Main limitations of v0.1
-
-AI endpoint not tested with a live key; no automated browser or accessibility regression suite in the shipped prototype; no student analytics or login; no sound effects; simple movement and obstacle layouts; offline explanation judging is approximative. Add these only after the core assignment is stable.
+The course submission consists of the self-contained `games/chuck-and-the-robot-factory/` folder and an entry in the course repository's `_data/games.yml`. The team's development repository and the course submission pull request are separate.
