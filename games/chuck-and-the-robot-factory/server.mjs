@@ -18,7 +18,8 @@ const ALLOWED_FILES = new Map([
   ['/', ['index.html','text/html; charset=utf-8']],
   ['/index.html',['index.html','text/html; charset=utf-8']],
   ['/styles.css',['styles.css','text/css; charset=utf-8']],
-  ['/game.js',['game.js','text/javascript; charset=utf-8']]
+  ['/game.js',['game.js','text/javascript; charset=utf-8']],
+  ['/levels.js',['levels.js','text/javascript; charset=utf-8']]
 ]);
 const recent = new Map();
 const respond = (res,status,obj)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(obj));};
@@ -39,8 +40,9 @@ const server=createServer(async(req,res)=>{const pathname=(req.url||'/').split('
     const body=await parseBody(req);const id=Number(body.levelId);const item=CHALLENGES.find(c=>c.levelId===id&&c.id===body.challengeId);
     if(!item){respond(res,400,{error:'Unknown challenge.'});return;}
     if(body.operator!==item.correct){respond(res,200,{correct:false,feedback:'That operator does not perform the requested operation. Check the lesson and try again.',mode:'rule'});return;}
-    if(typeof body.explanation!=='string'||body.explanation.length<18||body.explanation.length>900){respond(res,400,{error:'Explanation must be between 18 and 900 characters.'});return;}
-    try{respond(res,200,await evaluate(item,body.explanation));}catch(err){console.error(err.message);respond(res,503,{error:'AI checking is temporarily unavailable.'});}return;
+    const explanation=typeof body.explanation==='string'?body.explanation.trim().replace(/\s+/g,' '):'';
+    if(typeof body.explanation!=='string'||body.explanation.length>900||explanation.length<18){respond(res,400,{error:'Explain the operation and its result using 18 to 900 characters, excluding excess whitespace.'});return;}
+    try{respond(res,200,await evaluate(item,explanation));}catch(err){console.error(err.message);respond(res,503,{error:'AI checking is temporarily unavailable.'});}return;
   }
   if(req.method==='GET'&&ALLOWED_FILES.has(pathname)){const [filename,type]=ALLOWED_FILES.get(pathname);res.writeHead(200,{'Content-Type':type,'X-Content-Type-Options':'nosniff'});res.end(await readFile(path.join(ROOT,filename)));return;}
   respond(res,404,{error:'Not found'});

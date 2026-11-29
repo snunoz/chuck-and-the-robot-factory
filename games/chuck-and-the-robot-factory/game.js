@@ -54,14 +54,107 @@ function hide(){overlay.hidden=true;lockedByModal=false;modal.innerHTML='';}
 function toast(message){toastEl.textContent=message;toastEl.classList.add('visible');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toastEl.classList.remove('visible'),2500);}
 function pad(n){return String(n).padStart(2,'0');}
 function updateNav(){nav.innerHTML=LEVELS.map((l,i)=>`<button type="button" class="level-link ${i===levelIndex?'active':''} ${i+1<unlocked?'complete':''}" data-level="${i}" ${i+1>unlocked?'disabled title="Finish the previous level to unlock"':''}><span class="level-num">${i+1<unlocked?'✓':pad(l.id)}</span><span class="level-info"><strong>${esc(l.label)}</strong><small>${esc(l.short)}</small></span>${i+1>unlocked?'<span class="level-lock">⌁</span>':''}</button>`).join('');nav.querySelectorAll('[data-level]').forEach(el=>el.addEventListener('click',()=>beginLevel(Number(el.dataset.level))));}
-function updateUI(){const l=level();document.querySelector('#crumbLevel').textContent='SECTOR '+pad(l.id);document.querySelector('#chapter').textContent=`MODULE ${pad(l.id)} — ${l.short}`;document.querySelector('#levelHeading').textContent=l.label;document.querySelector('#levelDesc').textContent=l.subtitle;document.querySelector('#levelCount').textContent=pad(l.id);document.querySelector('#skillLabel').textContent=l.skill;document.querySelector('#statusLabel').textContent=allItemsCollected()?'EXIT UNLOCKED':'COLLECTING PARTS';document.querySelector('#missionText').textContent=allItemsCollected()?'All parts recovered! Guide Chuck to the glowing exit in the lower-right area.':`Explore the factory, solve ${requiredItems()} C operator challenge${requiredItems()===1?'':'s'}, and recover the required parts.`;document.querySelector('#progressText').textContent=`${collected.size} / ${requiredItems()}`;document.querySelector('#progressFill').style.width=(requiredItems()?collected.size/requiredItems()*100:100)+'%';document.querySelector('#itemChecklist').innerHTML=l.items.map(item=>`<div class="check-item ${collected.has(item.id)?'done':''}"><span class="item-icon">${ICONS[item.type]}</span><strong>${esc(ITEM_NAMES[item.type])}</strong><span class="check-state">${collected.has(item.id)?'✓ FOUND':'○ SEARCH'}</span></div>`).join('');document.querySelector('#fieldNote').textContent=allItemsCollected()?'The exit is now active. Walk Chuck onto the EXIT tile to finish the level.':'Use arrow keys, WASD, or the direction buttons. Step onto a glowing part to begin its C challenge.';
-  document.querySelector('#machineExpression').textContent=lastMachineResult?lastMachineResult.expression:'No expression executed yet';
-  document.querySelector('#machineResult').textContent=lastMachineResult?lastMachineResult.value:'Awaiting first item';
-  document.querySelector('#machineDescription').textContent=lastMachineResult?lastMachineResult.description:'Solve a C challenge to change the factory state.';
-  updateNav();}
+function buildGroupedItemChecklist(items) {
+  const groups = new Map();
+
+  for (const item of items) {
+    if (!groups.has(item.type)) {
+      groups.set(item.type, {
+        collected: 0,
+        total: 0
+      });
+    }
+
+    const group = groups.get(item.type);
+    group.total++;
+
+    if (collected.has(item.id)) {
+      group.collected++;
+    }
+  }
+
+  return [...groups.entries()].map(([type, counts]) => `
+    <div class="check-item ${counts.collected === counts.total ? 'done' : ''}">
+      <span class="item-icon">${ICONS[type] || '◆'}</span>
+      <strong>${esc(ITEM_NAMES[type] || type)}</strong>
+      <span class="check-state">
+        ${counts.collected}/${counts.total}
+      </span>
+    </div>
+  `).join('');
+}
+
+function updateUI() {
+  const l = level();
+
+  // Level information
+  document.querySelector('#crumbLevel').textContent =
+    'SECTOR ' + pad(l.id);
+
+  document.querySelector('#chapter').textContent =
+    `MODULE ${pad(l.id)} — ${l.short}`;
+
+  document.querySelector('#levelHeading').textContent = l.label;
+  document.querySelector('#levelDesc').textContent = l.subtitle;
+  document.querySelector('#levelCount').textContent = pad(l.id);
+  document.querySelector('#skillLabel').textContent = l.skill;
+
+  // Dynamic collectible requirements
+  document.querySelector('#statusLabel').textContent =
+    allItemsCollected() ? 'EXIT UNLOCKED' : 'COLLECTING PARTS';
+
+  document.querySelector('#missionText').textContent =
+    allItemsCollected()
+      ? 'All parts recovered! Guide Chuck to the glowing exit in the lower-right area.'
+      : `Explore the factory, solve ${requiredItems()} C operator challenge${requiredItems() === 1 ? '' : 's'}, and recover the required parts.`;
+
+  // Overall item progress
+  document.querySelector('#progressText').textContent =
+    `${collected.size} / ${requiredItems()}`;
+
+  document.querySelector('#progressFill').style.width =
+    (requiredItems() ? collected.size / requiredItems() * 100 : 100) + '%';
+
+  // Group collectibles by item type
+  document.querySelector('#itemChecklist').innerHTML =
+    buildGroupedItemChecklist(l.items);
+
+  // Player instructions
+  document.querySelector('#fieldNote').textContent =
+    allItemsCollected()
+      ? 'The exit is now active. Walk Chuck onto the EXIT tile to finish the level.'
+      : 'Use WASD or arrow keys to move Chuck. Step onto a glowing part to begin its C challenge.';
+
+  // Factory machine status
+  document.querySelector('#machineExpression').textContent =
+    lastMachineResult
+      ? lastMachineResult.expression
+      : 'No expression executed yet';
+
+  document.querySelector('#machineResult').textContent =
+    lastMachineResult
+      ? lastMachineResult.value
+      : 'Awaiting first item';
+
+  document.querySelector('#machineDescription').textContent =
+    lastMachineResult
+      ? lastMachineResult.description
+      : 'Solve a C challenge to change the factory state.';
+
+  updateNav();
+}
+
 function beginLevel(idx){if(idx<0||idx>=LEVELS.length||idx+1>unlocked)return;levelIndex=idx;collected=new Set();lastMachineResult=null;player={x:1,y:1,vx:1,vy:1};chosen=null;challenge=null;updateUI();showLesson();}
 function showLesson(){const l=level();show(`<div class="modal-brow">✦ NEW SKILL ACQUIRED — SECTOR ${pad(l.id)}</div><span class="lesson-label">CHUCK TRAINING / ${esc(l.short)}</span><h2>${esc(l.skill)}</h2><p>${esc(l.lesson)}</p><div class="operator-tags">${l.operatorTags.map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="code-card"><div class="code-label">C PROGRAMMING EXAMPLE</div><pre>${esc(l.example)}</pre></div><div class="lesson-note">${esc(l.caution)}</div><div class="hardware-link"><strong>FACTORY / HARDWARE CONNECTION</strong><div>${esc(HARDWARE_LINKS[levelIndex])}</div></div><div class="modal-actions"><button class="primary-button" id="startLevel" type="button">LET'S EXPLORE →</button></div>`);document.querySelector('#startLevel').addEventListener('click',()=>{hide();toast(`Chuck learned ${l.skill}! Find the glowing parts.`);});}
-function showChallenge(item){challenge=item;chosen=null;submitting=false;show(`<div class="modal-brow">ITEM DISCOVERED — ${esc(level().short)} TEST</div><h2>Earn your ${esc(item.title)}.</h2><p>Choose the missing operator, then explain <strong>why it works in C</strong>. Chuck only earns this part after a correct answer.</p><div class="challenge-item"><div class="big-item-icon">${ICONS[item.type]}</div><div><strong>${esc(item.title)}</strong><small>CHALLENGE ${level().items.indexOf(item)+1} OF ${requiredItems()}</small></div></div><p class="modal-question">${esc(item.prompt)}</p><div class="code-card"><div class="code-label">FILL IN THE QUESTION MARK (?)</div><pre>${esc(item.code)}</pre></div><div class="field-label">01 / CHOOSE THE OPERATOR</div><div class="operator-choices" id="choices">${item.options.map(option=>`<button type="button" class="operator-choice" data-operator="${esc(option)}">${esc(option)}</button>`).join('')}</div><label class="field-label" for="predictedValue">02 / PREDICT THE C RESULT</label><div class="value-predict"><input id="predictedValue" type="text" maxlength="11" inputmode="text" autocomplete="off" spellcheck="false" placeholder="e.g. 7" aria-describedby="predictHint"><span id="predictHint">Enter the integer result (up to 10 digits, with an optional minus sign).</span></div><label class="field-label" for="why">03 / EXPLAIN YOUR REASONING</label><textarea class="answer-area" id="why" maxlength="900" placeholder="For example: This operator ... because ..."></textarea><div id="feedback" class="feedback hide" role="status" aria-live="polite"><strong id="feedbackTitle"></strong><p id="feedbackBody"></p></div><div id="runtimePreview" class="runtime-preview hide" role="status"><strong>✓ C EXPRESSION APPLIED TO THE FACTORY</strong><pre id="completedCode"></pre><p id="runtimeExplanation"></p></div><div class="tutor-caption" id="tutorCaption">${tutorOnline?'LIVE AI TUTOR EVALUATES EXPLANATIONS':'OFFLINE PRACTICE CHECKER — KEYWORD HEURISTICS, NOT AI'}</div><div class="modal-actions"><button class="secondary-button" type="button" id="cancelChallenge">BACK TO MAP</button><button class="primary-button" type="button" id="submitAnswer">CHECK ANSWER →</button><button class="primary-button hide" type="button" id="collectItem">COLLECT ${ICONS[item.type]} →</button></div>`);document.querySelectorAll('[data-operator]').forEach(el=>el.addEventListener('click',()=>{chosen=el.dataset.operator;document.querySelectorAll('.operator-choice').forEach(btn=>btn.classList.toggle('selected',btn.dataset.operator===chosen));}));document.querySelector('#cancelChallenge').addEventListener('click',()=>{challenge=null;hide();toast('Step onto that part again to retry.');});document.querySelector('#submitAnswer').addEventListener('click',checkAnswer);document.querySelector('#collectItem').addEventListener('click',collectItem);}
+function showChallenge(item){challenge=item;chosen=null;submitting=false;show(`<div class="modal-brow">ITEM DISCOVERED — ${esc(level().short)} TEST</div><h2>Earn your ${esc(item.title)}.</h2><p>Choose the missing operator, then explain <strong>why it works in C</strong>. Chuck only earns this part after a correct answer.</p><div class="challenge-item"><div class="big-item-icon">${ICONS[item.type]}</div><div><strong>${esc(item.title)}</strong><small>CHALLENGE ${level().items.indexOf(item)+1} OF ${requiredItems()}</small></div></div><p class="modal-question">${esc(item.prompt)}</p><div class="code-card"><div class="code-label">FILL IN THE QUESTION MARK (?)</div><pre>${esc(item.code)}</pre></div><div class="field-label">01 / CHOOSE THE OPERATOR</div><div class="operator-choices" id="choices">${item.options.map(option=>`<button type="button" class="operator-choice" data-operator="${esc(option)}">${esc(option)}</button>`).join('')}</div><label class="field-label" for="predictedValue">02 / PREDICT THE C RESULT</label><div class="value-predict"><input id="predictedValue" type="text" maxlength="11" inputmode="text" autocomplete="off" spellcheck="false" placeholder="e.g. 7" aria-describedby="predictHint"><span id="predictHint">Enter the integer result (up to 10 digits, with an optional minus sign).</span></div><label class="field-label" for="why">03 / EXPLAIN YOUR REASONING</label><textarea class="answer-area" id="why" maxlength="900" required aria-describedby="whyHint" placeholder="For example: This operator ... because ..."></textarea><div id="whyHint" class="tutor-caption">Explain the operation and its result (18–900 characters). <span id="whyCount">0 / 900</span></div><div id="feedback" class="feedback hide" role="status" aria-live="polite"><strong id="feedbackTitle"></strong><p id="feedbackBody"></p></div><div id="runtimePreview" class="runtime-preview hide" role="status"><strong>✓ C EXPRESSION APPLIED TO THE FACTORY</strong><pre id="completedCode"></pre><p id="runtimeExplanation"></p></div><div class="tutor-caption" id="tutorCaption">${tutorOnline?'LIVE AI TUTOR EVALUATES EXPLANATIONS':'OFFLINE PRACTICE CHECKER — KEYWORD HEURISTICS, NOT AI'}</div><div class="modal-actions"><button class="secondary-button" type="button" id="cancelChallenge">BACK TO MAP</button><button class="primary-button" type="button" id="submitAnswer">CHECK ANSWER →</button><button class="primary-button hide" type="button" id="collectItem">COLLECT ${ICONS[item.type]} →</button></div>`);document.querySelectorAll('[data-operator]').forEach(el=>el.addEventListener('click',()=>{chosen=el.dataset.operator;document.querySelectorAll('.operator-choice').forEach(btn=>btn.classList.toggle('selected',btn.dataset.operator===chosen));}));document.querySelector('#why').addEventListener('input',event=>{document.querySelector('#whyCount').textContent=`${event.target.value.length} / ${EXPLANATION_MAX}`;});document.querySelector('#cancelChallenge').addEventListener('click',()=>{challenge=null;hide();toast('Step onto that part again to retry.');});document.querySelector('#submitAnswer').addEventListener('click',checkAnswer);document.querySelector('#collectItem').addEventListener('click',collectItem);}
+const EXPLANATION_MIN = 18, EXPLANATION_MAX = 900;
+function validateExplanation(value){
+  const reason = value.trim().replace(/\s+/g, ' ');
+  if (!reason) return 'Enter an explanation of the operator and its result.';
+  if (value.length > EXPLANATION_MAX) return 'Keep your explanation within 900 characters.';
+  if (reason.length < EXPLANATION_MIN) return 'Use at least 18 characters to explain the operation and its result.';
+  return '';
+}
 function feedbackResult(ok,title,message){const box=document.querySelector('#feedback');box.classList.remove('hide');box.classList.toggle('good',ok);document.querySelector('#feedbackTitle').textContent=title;document.querySelector('#feedbackBody').textContent=message;}
 // Allow one small spelling mistake in longer operation keywords only.
 const SPELLING_FORMS = {
@@ -93,12 +186,57 @@ function matchesPracticeTerm(low,words,term){
   const forms=SPELLING_FORMS[term]||[];
   return forms.some(form=>words.some(word=>word.length>=5&&oneSpellingEdit(word,form)));
 }
-function localJudge(item,reason){const low=reason.toLowerCase().replace(/\s+/g,' ').trim();if(low.length<22||low.split(/\s+/).length<5)return{correct:false,feedback:'Explain what this operator does AND what happens to the values. Write at least one complete sentence.'};const words=low.match(/[a-z]+/g)||[];const hits=item.terms.filter(t=>matchesPracticeTerm(low,words,t));const hasMechanism=hits.some(t=>!/^\d+$/.test(t));if(!hasMechanism)return{correct:false,feedback:`Good operator choice. Now describe the actual operation, not just the final answer. Hint: ${item.teach}`};if(hits.length<2&&!/because|which|result|becomes|giving|gives|equals|equal to|makes|produces|returns|changes|evaluates|updates|means|so that/.test(low))return{correct:false,feedback:`Tell Chuck what value or condition results from this operator. Hint: ${item.teach}`};return{correct:true,feedback:`That's a reasonable explanation for this practice check. ${item.teach}`};}
-async function checkAnswer(){if(!challenge||submitting)return;const reason=document.querySelector('#why').value.trim();if(!chosen){feedbackResult(false,'PICK AN OPERATOR','Choose the missing C operator first.');return;}if(chosen!==challenge.correct){feedbackResult(false,'NOT QUITE',`The ${chosen} operator ${OPERATOR_MEANINGS[chosen]||'does not match the task'}. Re-read the required operation and choose the one that accomplishes it.`);return;}
+function localJudge(item, reason) {
+  const validation = validateExplanation(reason);
+  if (validation) return { correct: false, feedback: validation };
+
+  const low = reason.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (low.split(/\s+/).length < 5) {
+    return {
+      correct: false,
+      feedback: 'Explain what this operator does AND what happens to the values. Write at least one complete sentence.'
+    };
+  }
+
+  const words = low.match(/[a-z]+/g) || [];
+  const hits = item.terms.filter(term => matchesPracticeTerm(low, words, term));
+  const hasMechanism = hits.some(term => !/^\d+$/.test(term));
+
+  if (!hasMechanism) {
+    return {
+      correct: false,
+      feedback: `Good operator choice. Now describe the actual operation, not just the final answer. Hint: ${item.teach}`
+    };
+  }
+  if (hits.length < 2 && !/because|which|result|becomes|giving|gives|equals|equal to|makes|produces|returns|changes|evaluates|updates|means|so that/.test(low)) {
+    return {
+      correct: false,
+      feedback: `Tell Chuck what value or condition results from this operator. Hint: ${item.teach}`
+    };
+  }
+  return {
+    correct: true,
+    feedback: `That's a reasonable explanation for this practice check. ${item.teach}`
+  };
+}
+
+async function checkAnswer() {
+  if (!challenge || submitting) return;
+  const rawReason = document.querySelector('#why').value;
+  const reason = rawReason.trim().replace(/\s+/g, ' ');
+  if (!chosen) {
+    feedbackResult(false, 'PICK AN OPERATOR', 'Choose the missing C operator first.');
+    return;
+  }
+  if (chosen !== challenge.correct) {
+    feedbackResult(false, 'NOT QUITE', `The ${chosen} operator ${OPERATOR_MEANINGS[chosen] || 'does not match the task'}. Re-read the required operation and choose the one that accomplishes it.`);
+    return;
+  }
+
   const predicted=document.querySelector('#predictedValue').value.trim();
   if(!/^-?\d{1,10}$/.test(predicted)){feedbackResult(false,'PREDICT THE RESULT','Before collecting the part, enter a whole number with up to 10 digits and an optional minus sign.');return;}
   if(Number(predicted)!==Number(challenge.outcome)){feedbackResult(false,'RECHECK THE C RESULT',`You selected the right operator, but the output is not ${predicted}. Walk through the operands and the operator again. Hint: ${challenge.teach}`);return;}
-  if(reason.length<18){feedbackResult(false,'EXPLAIN A LITTLE MORE','You picked the right operator! Now explain what it does and why that produces the desired result.');return;}submitting=true;const submit=document.querySelector('#submitAnswer');submit.disabled=true;submit.textContent=tutorOnline?'ASKING AI TUTOR…':'CHECKING EXPLANATION…';let result;
+  const validation=validateExplanation(rawReason);if(validation){feedbackResult(false,'CHECK YOUR EXPLANATION',validation);return;}submitting=true;const submit=document.querySelector('#submitAnswer');submit.disabled=true;submit.textContent=tutorOnline?'ASKING AI TUTOR…':'CHECKING EXPLANATION…';let result;
   if(tutorOnline){try{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);const response=await fetch('/api/grade',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({levelId:level().id,challengeId:challenge.id,operator:chosen,explanation:reason}),signal:controller.signal});clearTimeout(timeout);if(!response.ok)throw new Error(`AI unavailable (${response.status})`);result=await response.json();if(typeof result.correct!=='boolean'||typeof result.feedback!=='string')throw new Error('Invalid AI response');}catch{result=localJudge(challenge,reason);result.feedback+=' (AI temporarily unavailable; this was checked using the offline practice rules.)';}}
   else result=localJudge(challenge,reason);
   feedbackResult(result.correct,result.correct?'✓ GOOD REASONING':'RETRY THE EXPLANATION',result.feedback);
