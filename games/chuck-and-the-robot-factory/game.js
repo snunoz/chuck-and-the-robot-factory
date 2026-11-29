@@ -156,8 +156,83 @@ function validateExplanation(value){
   return '';
 }
 function feedbackResult(ok,title,message){const box=document.querySelector('#feedback');box.classList.remove('hide');box.classList.toggle('good',ok);document.querySelector('#feedbackTitle').textContent=title;document.querySelector('#feedbackBody').textContent=message;}
-function localJudge(item,reason){const validation=validateExplanation(reason);if(validation)return{correct:false,feedback:validation};const low=reason.toLowerCase().replace(/\s+/g,' ').trim();const hits=item.terms.filter(t=>low.includes(t));const hasMechanism=hits.some(t=>!/^\d+$/.test(t));if(!hasMechanism)return{correct:false,feedback:`Good operator choice. Now describe the actual operation, not just the final answer. Hint: ${item.teach}`};if(hits.length<2&&!/because|which|result|becomes|giving|gives|equals|equal to|makes|produces|returns|changes|evaluates|updates|means|so that/.test(low))return{correct:false,feedback:`Tell Chuck what value or condition results from this operator. Hint: ${item.teach}`};return{correct:true,feedback:`That's a reasonable explanation for this practice check. ${item.teach}`};}
-async function checkAnswer(){if(!challenge||submitting)return;const rawReason=document.querySelector('#why').value;const reason=rawReason.trim().replace(/\s+/g,' ');if(!chosen){feedbackResult(false,'PICK AN OPERATOR','Choose the missing C operator first.');return;}if(chosen!==challenge.correct){feedbackResult(false,'NOT QUITE',`The ${chosen} operator ${OPERATOR_MEANINGS[chosen]||'does not match the task'}. Re-read the required operation and choose the one that accomplishes it.`);return;}
+// Allow one small spelling mistake in longer operation keywords only.
+const SPELLING_FORMS = {
+  add: ['addition'], multipl: ['multiply','multiplies','multiplication'],
+  multip: ['multiply','multiplies','multiplication'], divid: ['divide','divides','dividing'],
+  subtract: ['subtract','subtracts','subtraction'], increment: ['increment','increments'],
+  decrement: ['decrement','decrements'], compar: ['compare','compares','comparison'],
+  assign: ['assign','assigns','assignment'], increase: ['increase','increases'],
+  decrease: ['decrease','decreases'], prefix: ['prefix'], postfix: ['postfix'],
+  negat: ['negate','negation']
+};
+function oneSpellingEdit(a,b){
+  if(a===b)return true;
+  if(Math.abs(a.length-b.length)>1)return false;
+  if(a.length===b.length){
+    const mismatches=[];
+    for(let i=0;i<a.length;i++)if(a[i]!==b[i])mismatches.push(i);
+    if(mismatches.length===1)return true;
+    if(mismatches.length!==2)return false;
+    const [i,j]=mismatches;
+    return j===i+1&&a[i]===b[j]&&a[j]===b[i];
+  }
+  const [longer,shorter]=a.length>b.length?[a,b]:[b,a];
+  for(let i=0;i<longer.length;i++)if(longer.slice(0,i)+longer.slice(i+1)===shorter)return true;
+  return false;
+}
+function matchesPracticeTerm(low,words,term){
+  if(low.includes(term))return true;
+  const forms=SPELLING_FORMS[term]||[];
+  return forms.some(form=>words.some(word=>word.length>=5&&oneSpellingEdit(word,form)));
+}
+function localJudge(item, reason) {
+  const validation = validateExplanation(reason);
+  if (validation) return { correct: false, feedback: validation };
+
+  const low = reason.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (low.split(/\s+/).length < 5) {
+    return {
+      correct: false,
+      feedback: 'Explain what this operator does AND what happens to the values. Write at least one complete sentence.'
+    };
+  }
+
+  const words = low.match(/[a-z]+/g) || [];
+  const hits = item.terms.filter(term => matchesPracticeTerm(low, words, term));
+  const hasMechanism = hits.some(term => !/^\d+$/.test(term));
+
+  if (!hasMechanism) {
+    return {
+      correct: false,
+      feedback: `Good operator choice. Now describe the actual operation, not just the final answer. Hint: ${item.teach}`
+    };
+  }
+  if (hits.length < 2 && !/because|which|result|becomes|giving|gives|equals|equal to|makes|produces|returns|changes|evaluates|updates|means|so that/.test(low)) {
+    return {
+      correct: false,
+      feedback: `Tell Chuck what value or condition results from this operator. Hint: ${item.teach}`
+    };
+  }
+  return {
+    correct: true,
+    feedback: `That's a reasonable explanation for this practice check. ${item.teach}`
+  };
+}
+
+async function checkAnswer() {
+  if (!challenge || submitting) return;
+  const rawReason = document.querySelector('#why').value;
+  const reason = rawReason.trim().replace(/\s+/g, ' ');
+  if (!chosen) {
+    feedbackResult(false, 'PICK AN OPERATOR', 'Choose the missing C operator first.');
+    return;
+  }
+  if (chosen !== challenge.correct) {
+    feedbackResult(false, 'NOT QUITE', `The ${chosen} operator ${OPERATOR_MEANINGS[chosen] || 'does not match the task'}. Re-read the required operation and choose the one that accomplishes it.`);
+    return;
+  }
+
   const predicted=document.querySelector('#predictedValue').value.trim();
   if(!/^-?\d{1,10}$/.test(predicted)){feedbackResult(false,'PREDICT THE RESULT','Before collecting the part, enter a whole number with up to 10 digits and an optional minus sign.');return;}
   if(Number(predicted)!==Number(challenge.outcome)){feedbackResult(false,'RECHECK THE C RESULT',`You selected the right operator, but the output is not ${predicted}. Walk through the operands and the operator again. Hint: ${challenge.teach}`);return;}
