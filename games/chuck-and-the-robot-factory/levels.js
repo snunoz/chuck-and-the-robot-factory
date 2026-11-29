@@ -40,10 +40,10 @@ const LEVELS = [
   },
   {
     id:3,label:'The Counter Room',short:'INCREMENT / DECREMENT',subtitle:'Calibrate machine counters one step at a time.',skill:'Increment & Decrement',operatorTags:['++','--','prefix','postfix'],
-    lesson:'The ++ operator increases a variable by exactly one, while -- decreases it by one. As standalone statements, count++ and ++count both add one. Inside larger expressions, prefix changes the value before using it, while postfix uses the old value first.',
-    example:'int count = 5;\ncount++;        // count is 6\n--count;        // count is 5\nint seen = ++count; // both are 6',
-    caution:'Prefix ++x evaluates to the updated value; postfix x++ yields the old value, even though x still increases.',
-    recap:'Increment and decrement made Chuck adjust counters one step at a time, including a prefix operation.',
+    lesson:"The ++ operator increases a variable by one, and -- decreases it by one. Prefix (++x or --x) produces the updated value. Postfix (x++ or x--) produces the original value, but still updates the variable. As standalone statements, prefix and postfix have the same effect on the variable. When assigning the expression result to another variable, the position of the operator matters. Think of Chuck recording a counter reading either after an update (prefix) or before it (postfix).",
+    example:"int a = 5;\nint preInc = ++a;  // preInc = 6, a = 6\n\nint b = 5;\nint postInc = b++; // postInc = 5, b = 6\n\nint c = 5;\nint preDec = --c;  // preDec = 4, c = 4\n\nint d = 5;\nint postDec = d--; // postDec = 5, d = 4",
+    caution:"Postfix still updates the variable; only the expression result uses the old value. In C, avoid expressions such as x++ + ++x, which modify the same variable without sequencing and have undefined behavior.",
+    recap:"Chuck learned how prefix and postfix increment and decrement change counters and how their expression results differ.",
     map:WALLS[2],items:[
       {id:'c1',type:'battery',x:5,y:2,title:'Counter Battery',prompt:'The charge counter is 5. Increase it by exactly one using a single operator.',code:'int charge = 5;\ncharge?;',options:['++','--','+=','=='],correct:'++',outcome:'6',teach:'charge++ increments charge by one, from 5 to 6.',terms:['increment','increase','add','one','six','6']},
       {id:'c2',type:'gear',x:9,y:3,title:'Counter Gear',prompt:'The heat counter is 5. Decrease it by exactly one.',code:'int heat = 5;\nheat?;',options:['++','--','+=','=='],correct:'--',outcome:'4',teach:'heat-- decrements heat by one, from 5 to 4.',terms:['decrement','decrease','subtract','one','four','4']},
