@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -26,7 +27,13 @@
         <section class="game-panel" aria-label="Playable game area">
           <div class="panel-toolbar"><div><span class="live-dot"></span><span>LIVE FACTORY FEED</span><span class="toolbar-mono">CAM_01</span></div><div class="toolbar-right">WASD / ARROW KEYS <span class="toolbar-icons">✣</span></div></div>
           <div class="canvas-wrap"><canvas id="factoryCanvas" width="910" height="630" aria-label="Top-down factory map showing Chuck, batteries, a gear, a key, and an exit"></canvas><div class="canvas-corner corner-tl"></div><div class="canvas-corner corner-tr"></div><div class="canvas-corner corner-bl"></div><div class="canvas-corner corner-br"></div></div>
-          <div class="game-bottom"><div class="map-legend"><span><i class="legend-dot chuck-dot"></i>CHUCK</span><span><i class="legend-dot item-dot"></i>ITEM</span><span><i class="legend-dot exit-dot"></i>EXIT</span></div><div class="dpad" aria-label="Touch movement controls"><button data-move="up" type="button" aria-label="Move up">↑</button><div><button data-move="left" type="button" aria-label="Move left">←</button><button data-move="down" type="button" aria-label="Move down">↓</button><button data-move="right" type="button" aria-label="Move right">→</button></div></div></div>
+          <div class="game-bottom">
+            <div class="map-legend">
+              <span><i class="legend-dot chuck-dot"></i>CHUCK</span>
+              <span><i class="legend-dot item-dot"></i>ITEM</span>
+              <span><i class="legend-dot exit-dot"></i>EXIT</span>
+            </div>
+          </div>
         </section>
         <div class="info-column">
           <section class="info-panel mission-panel"><div class="panel-heading"><span>01 <b>/ MISSION OBJECTIVE</b></span><span class="panel-icon">⌖</span></div><h2>Collect. Learn.<br><span>Escape.</span></h2><p id="missionText">Find three parts scattered throughout the factory. Answer operator questions to collect each one.</p><div class="progress-header"><span>ITEMS COLLECTED</span><span id="progressText">0 / 3</span></div><div class="progress-track"><div id="progressFill" class="progress-fill"></div></div><div id="itemChecklist" class="item-checklist"></div></section>
