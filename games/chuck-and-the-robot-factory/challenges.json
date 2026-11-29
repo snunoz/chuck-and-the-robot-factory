@@ -99,6 +99,50 @@
     "skill": "Increment & Decrement"
   },
   {
+    "levelId": 3,
+    "id": "c4",
+    "title": "Prefix Increment Relay",
+    "prompt": "Chuck starts with count = 5. Use prefix increment to increase count by one. Predict the value stored in snapshot, and explain both snapshot and the final count.",
+    "code": "int count = 5;\nint snapshot = ?count;",
+    "correct": "++",
+    "outcome": "6",
+    "teach": "Prefix increment yields the updated value 6, which is stored in snapshot. The counter count becomes 6.",
+    "skill": "Increment & Decrement"
+  },
+  {
+    "levelId": 3,
+    "id": "c5",
+    "title": "Postfix Increment Relay",
+    "prompt": "Chuck starts with count = 5. Use postfix increment to increase count by one. Predict the value stored in snapshot, and explain both snapshot and the final count.",
+    "code": "int count = 5;\nint snapshot = count?;",
+    "correct": "++",
+    "outcome": "5",
+    "teach": "Postfix increment yields the original value 5, which is stored in snapshot. The counter count becomes 6.",
+    "skill": "Increment & Decrement"
+  },
+  {
+    "levelId": 3,
+    "id": "c6",
+    "title": "Prefix Decrement Relay",
+    "prompt": "Chuck starts with count = 5. Use prefix decrement to decrease count by one. Predict the value stored in snapshot, and explain both snapshot and the final count.",
+    "code": "int count = 5;\nint snapshot = ?count;",
+    "correct": "--",
+    "outcome": "4",
+    "teach": "Prefix decrement yields the updated value 4, which is stored in snapshot. The counter count becomes 4.",
+    "skill": "Increment & Decrement"
+  },
+  {
+    "levelId": 3,
+    "id": "c7",
+    "title": "Postfix Decrement Relay",
+    "prompt": "Chuck starts with count = 5. Use postfix decrement to decrease count by one. Predict the value stored in snapshot, and explain both snapshot and the final count.",
+    "code": "int count = 5;\nint snapshot = count?;",
+    "correct": "--",
+    "outcome": "5",
+    "teach": "Postfix decrement yields the original value 5, which is stored in snapshot. The counter count becomes 4.",
+    "skill": "Increment & Decrement"
+  },
+  {
     "levelId": 4,
     "id": "d1",
     "title": "Sensor Cell",
