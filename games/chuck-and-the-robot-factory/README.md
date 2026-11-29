@@ -1,123 +1,88 @@
 # Chuck and the Robot Factory
 
-**CSC 3501 · Computer Organization and Design · Fall 2026**
+**Chuck and the Robot Factory** is a self-contained HTML5 educational game that teaches C programming operators through exploration and interactive factory challenges. Guide Chuck through five procedurally generated factory sectors, solve operator problems to recover machine parts, and unlock each sector's exit.
 
-An interactive HTML5 educational game that teaches **C programming operators** by controlling a robot in a factory. The five-level topic was selected in the team's approved proposal. The game makes the connection between code and computer systems explicit: integer arithmetic, updates to stored variables, counters, comparison results, and digital logic.
+The **core game works offline** in a modern desktop browser. It requires no account, installation, API key, or paid service.
 
-## Learning objective
+## Play the game
 
-By the end of the game, a learner should be able to **select an appropriate basic C operator, predict the integer result of a short C expression, and explain how that result controls a simulated factory mechanism**. The five sectors contain 30 challenges covering arithmetic, assignment, increment/decrement, comparison, and logical operators.
+1. Open `index.html` in a modern desktop browser (Chrome, Firefox, Safari, or Edge).
+2. Read the sector's mini-lesson and choose **LET'S EXPLORE**.
+3. Move Chuck using **WASD** or the **arrow keys**. You can tap or hold a key to move.
+4. Walk onto a glowing machine part, select the missing C operator, **predict the C result**, and explain your reasoning in your own words.
+5. Recover every required part and walk to the highlighted exit to unlock the next sector.
 
-## How to play
+Use the **?** button to review the current lesson. Use the **↻** button to reset *all* saved progress (after confirmation).
 
-1. Open `index.html` in a modern browser. No installation or account is needed for offline play.
-2. Read Chuck's new skill tutorial and the hardware/factory explanation at the beginning of each sector.
-3. Move with **WASD** or the **arrow keys**. Walls block movement.
-4. Walk onto each glowing factory part (battery, gear, key). Choose the missing C operator, predict the numeric output, and explain why it works.
-5. Correct reasoning enables part recovery, updates the simulated factory state panel, and marks the relevant machine tile as activated.
-6. Collect all required parts in the current sector. The required count varies by level. Enter the glowing exit gate to advance.
-7. Finish all five sectors to complete the training program.
+**Controls:** Keyboard only. The game does not include on-screen directional buttons; a desktop/laptop keyboard is recommended. The layout adapts to narrower screens, but movement still requires keyboard input.
 
-A question can be retried. The reset button clears the locally saved level unlocks. Level unlock progress uses browser `localStorage`.
+For a reliable local browser origin, you can also serve the project from the repository root:
 
-## Level design / learning integration
+```bash
+python3 -m http.server 8000
+```
 
-| Sector | Operators | Factory application and observable result | Challenges |
-|---|---|---|---:|
-| 1 - The Assembly Line | `+`, `-`, `*`, `/`, `%` | Calculate parts, energy and supply quantities; ALU connection | 5 |
-| 2 - Power Management | `=`, `+=`, `-=`, `*=`, `/=`, `%=` | Update stored energy and inventory variables; show updated machine values | 6 |
-| 3 - The Counter Room | `++`, `--`, prefix vs postfix | Advance and reduce counters; distinguish expression results from final stored values | 7 |
-| 4 - Quality Control | `==`, `!=`, `>`, `<`, `>=`, `<=` | Evaluate readiness and quality checks; conditions produce integer `1` or `0` | 6 |
-| 5 - The Final Gate | `&&`, `\|\|`, `!` | Combine and negate conditions; model logic-gate behavior | 6 |
+Then visit `http://localhost:8000/games/chuck-and-the-robot-factory/`.
+
+## Five-sector learning progression
+
+| Sector | Area | C concepts practiced | Challenges |
+| --- | --- | --- | ---: |
+| 1 | The Assembly Line | Arithmetic: `+`, `-`, `*`, `/`, `%` | 5 |
+| 2 | Power Management | Assignment: `=`, `+=`, `-=`, `*=`, `/=`, `%=` | 6 |
+| 3 | The Counter Room | Increment/decrement: `++`, `--`, prefix and postfix | 7 |
+| 4 | Quality Control | Comparison: `==`, `!=`, `>`, `<`, `>=`, `<=` | 6 |
+| 5 | The Final Gate | Logical: `&&`, `\|\|`, `!` | 6 |
 | **Total** | | | **30** |
 
-Each sector presents a lesson, unlockable puzzles, immediate formative feedback, a simulated machine-state update and a recap. Required collectible counts are derived from the level data. The result of a C challenge is represented on the factory dashboard and the solved mechanism on the map; it is not only an unrelated quiz gate.
+Every operator challenge involves *doing* something in the factory: correct C answers recover parts, update the on-screen machine-state readout, and ultimately unlock the exit. The game includes introductory examples, explanations of mistakes, and sector recaps.
 
-### Key concepts
+## Randomization, saving, and replay
 
-- Integer division truncates toward zero; `15 / 4` produces `3`, while `17 % 5` produces `2`.
-- Direct assignment replaces a stored value; compound assignment performs an operation and stores its result. `=` assigns, whereas `==` compares.
-- Prefix increment/decrement yields the updated value; postfix yields the original value while still changing the variable. Starting independently with `x = 5`, `++x` yields 6, `x++` yields 5, `--x` yields 4, and `x--` yields 5. Avoid unsequenced modifications such as `x++ + ++x` in C.
-- Strict comparisons exclude equality; inclusive comparisons include it. C comparison results are `1` or `0`.
-- Logical AND requires both conditions to be true, OR requires at least one, and NOT reverses truth. Zero is false and nonzero is true in C.
+- **Procedural mazes:** Each new sector attempt uses a randomized, connected maze. All required parts and the exit remain reachable.
+- **Randomized collectibles:** Machine parts spawn on separate reachable floor tiles; they never overlap Chuck's starting tile or the exit.
+- **Varied arithmetic:** The challenge objectives remain tied to their operators, but numerical values, expected results, and accompanying explanations vary between attempts. Unsolved questions are refreshed on reload; already solved items keep their values.
+- **Saved progress:** Browser `localStorage` remembers unlocked and completed sectors, collected items, acquired-skills history, and the current maze and item positions. Progress is specific to the browser profile and website origin, not synced across devices.
+- **Replay:** Completed sectors can be replayed with new mazes and collectible positions without erasing completion achievements. A full reset is also available.
 
-## Technical architecture
+There is no separate infinite mode: **sector replay and progress reset provide repeatable practice**.
 
-- `index.html` — semantic screen layout, directions, dashboard and dialogs.
-- `styles.css` — responsive industrial-themed interface.
-- `levels.js` — level maps, lessons, challenge prompts, operator choices, expected results and offline feedback keywords.
-- `game.js` — rendering, collision, tutorial logic, challenge validation, state changes, feedback and progression.
-- `thumbnail.png` — course gallery thumbnail (required: 800 x 450 PNG under 500 KB).
-- `challenges.json`, `server.mjs` — **optional** local AI-feedback backend and server-side challenge answer key. They are not required to play on GitHub Pages.
+## Offline explanation feedback
 
-The frontend uses vanilla JavaScript and Canvas (no npm packages or build step). Gameplay resources are local. Google Fonts may be requested where the user has internet access; system fonts are used when unavailable.
+The game checks the chosen operator and predicted numerical result deterministically, then evaluates the student's written reasoning using a **lightweight offline practice heuristic**. The heuristic checks for relevant concepts, minimum explanation length, and some common minor spelling errors.
 
-### Feedback transparency
+**This offline feedback is not AI** and is not a comprehensive semantic understanding system. It may accept weak explanations or reject correct paraphrases. The lesson hints and C result checks remain available without an internet connection.
 
-**GitHub Pages / offline mode:** The program deterministically checks the chosen operator and predicted numeric result, then uses a lightweight keyword-based practice heuristic to evaluate the written explanation. The spelling-tolerance improvement is intended to recognize minor typos in relevant keywords. The checker supplies curated explanations and hints. **This is not real AI grading**; it may accept weak explanations or reject valid paraphrases. It is labeled as a practice checker in the interface.
+## Source files
 
-Prediction and explanation validation are intended to reject malformed integer input and insufficient reasoning before grading. The regression checklist below should be used to confirm the final integrated behavior, including spelling tolerance and explanation limits.
+The game is implemented with HTML, CSS, and vanilla JavaScript. No frontend framework, bundler, or package installation is required.
 
-**Optional local AI mode:** A Node.js backend, `server.mjs`, can be run separately with `OPENAI_API_KEY` in its server-side environment. The backend grades explanations through an AI service after the browser has confirmed the operator and numeric result. For an optional local demonstration, run `node server.mjs` from the game directory with Node.js 18+ and open `http://127.0.0.1:3000`. Never put an API key in a static webpage or commit secrets. Live AI grading has **not** been validated using a real API key and is not active in the GitHub Pages gallery; a publicly deployed AI integration would require a separately hosted backend with appropriate protections.
+| File | Purpose |
+| --- | --- |
+| `index.html` | Game page and semantic markup |
+| `styles.css` | Responsive factory-inspired styling |
+| `levels.js` | Five sectors and the authored operator challenges |
+| `questions.js` | Generated numerical variants and question snapshots |
+| `maze.js` | Randomized maze generation, valid item placement, and saved layouts |
+| `controls.js` | Keyboard movement, held-key timing, and input state |
+| `renderer.js` | Canvas rendering and Chuck's movement animation |
+| `ui.js` | Navigation, lessons, challenges, and status panels |
+| `game.js` | Core state, progression, persistence, and answer verification |
+| `thumbnail.png` | Course gallery thumbnail |
+| `server.mjs` / `challenges.json` | Legacy optional AI-backend files; see note below |
 
-This tradeoff is designed to keep the required browser game playable and educational even when no server, network, or API credentials are available.
+## Deployment and optional AI backend
 
-## Test evidence
+**Recommended course deployment:** Serve the game's files as static assets at `games/chuck-and-the-robot-factory/`. The full gameplay and offline feedback function without a backend. GitHub Pages can host these static files.
 
-### Original packaged version (15 challenges)
+The repository also contains an *experimental/legacy* `server.mjs` implementation for optional OpenAI-based explanation grading. **Do not treat this backend as production-ready or fully compatible with the current game.** Its static-file allowlist predates the modular scripts, and `challenges.json` contains older fixed-value challenge data rather than the current 30 randomized questions. The backend must be updated and tested against the final frontend before claiming live AI grading works. Never place an API key in frontend files or the repository.
 
-The team's original README recorded the following results for the earlier package:
+On a static host, requests to `/api/status` can return 404; the frontend continues with the **PRACTICE CHECKER**. No live AI service is needed for the assignment's core gameplay.
 
-- Automated Chromium run: all five levels, 15 challenges, item pickups and exit transitions completed without page JavaScript errors.
-- Wrong numeric result case: item remained locked and corrective feedback appeared.
-- A 390 px wide mobile screen rendered with the then-existing controls.
-- All 15 expected C outputs compiled and ran with GCC in C11 mode using `-Wall -Wextra -Werror`.
+## Testing and scope
 
-These historical results do not establish that the expanded version passes the same browser tests.
+The game is designed for modern desktop browsers and has been playtested for sector progression, keyboard movement, operator challenges, maze generation, collection and replay, and saved progress. The final submission should still be checked from its deployed URL for missing assets and browser console errors.
 
-### Expanded version (30 challenges)
+Known limitations: offline reasoning feedback is heuristic; no cloud save or student accounts; no on-screen/mobile movement controls; optional live AI integration requires a separate backend update.
 
-On November 29, 2026, the supplied `levels.js` was checked independently:
-
-- JavaScript level data parsed successfully using Node.js.
-- All 30 completed C snippets compiled together with GCC using `-std=c11 -Wall -Wextra -Werror` and passed assertions for their expected integer results.
-- All challenge IDs were unique and each correct operator was included in its answer choices.
-- All collectible locations were distinct within their respective levels and did not occupy walls, the starting tile or the exit tile.
-- A flood-fill traversal from the starting tile confirmed that all collectibles and all five exit tiles were reachable on the supplied maps.
-
-These are data and C-expression checks, not an end-to-end browser test. The latest `game.js`, backend answer key and live AI service were not independently verified as part of this documentation update.
-
-### Final regression checklist (pending verification)
-
-Run the following checks on the integrated `develop` version before submission. Record actual outcomes rather than treating expected outcomes as passing results.
-
-| Test | Expected behavior | Status |
-|---|---|---|
-| Keyboard movement and collisions | WASD and arrows move Chuck; walls block movement | Pending |
-| Prediction validation | Reject non-integers, incorrect results and over-limit input; scrolling does not change the answer | Pending |
-| Explanation validation | Reject blank, whitespace-only and out-of-limit explanations; show clear feedback | Pending |
-| Offline spelling tolerance | Accept a meaningful correct explanation with a minor typo; reject clearly unrelated reasoning | Pending |
-| Prefix/postfix questions | Distinguish snapshot values from updated counters | Pending |
-| Comparison and logical questions | Correctly distinguish strict/inclusive comparisons and true/false cases | Pending |
-| Collectible progression | Require 5, 6, 7, 6 and 6 items respectively; exit remains locked until all required parts are collected | Pending |
-| Complete browser playthrough | Complete all 30 challenges and five sectors without JavaScript errors | Pending |
-| Saved progress and reset | Level unlocks persist on reload; reset clears unlock progress | Pending |
-| Responsive layout | Verify readability and keyboard usability at desktop and narrow viewport sizes | Pending |
-| Backend synchronization | All challenge IDs, prompts, code, correct operators and outcomes agree with `levels.js` | Pending |
-| Optional live AI / fallback | AI feedback works when configured; offline checker remains available if service fails | Pending |
-
-## Deployment and course submission
-
-Copy this whole directory to the course repository as:
-
-`games/chuck-and-the-robot-factory/`
-
-Ensure it includes `index.html`, `README.md`, `thumbnail.png`, source files, and assets. Add **one separate entry** to the course repo's `_data/games.yml` with the exact format used by existing entries. The game path should match this directory. The assignment requires a **pull request** to:
-
-https://github.com/riseatlsu/CSC-3501-Fall-2026
-
-Deadline listed in the assignment: **November 30, 2026**. Complete project folder stays under **35 MB**; the thumbnail must be **800 x 450 PNG under 500 KB**.
-
-## Development note
-
-The game was prepared with assistance from generative AI tools for coding and documentation. The assignment permits that assistance, but the submitting students are responsible for understanding the logic, verifying technical content, reviewing the implementation, and accurately representing their own contributions. The team should not claim that the static version uses live AI grading.
+**Course project:** CSC 3501 — Computer Organization and Design.
