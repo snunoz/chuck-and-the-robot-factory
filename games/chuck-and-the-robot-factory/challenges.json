@@ -231,6 +231,39 @@
     "skill": "Comparison Operators"
   },
   {
+    "levelId": 4,
+    "id": "d4",
+    "title": "Mismatch Cell",
+    "prompt": "A scanner reads 7 bolts, but the target is 4. Flag a mismatch whenever the two values differ. Predict mismatch (1 for true or 0 for false).",
+    "code": "int mismatch = 7 ? 4;",
+    "correct": "!=",
+    "outcome": "1",
+    "teach": "The != operator tests inequality. Since 7 and 4 differ, mismatch becomes 1. Equal readings would produce 0.",
+    "skill": "Comparison Operators"
+  },
+  {
+    "levelId": 4,
+    "id": "d5",
+    "title": "Low Pressure Gear",
+    "prompt": "Pressure is 3. Activate the low-pressure flag only for readings below 5, excluding exactly 5. Predict low (1 for true or 0 for false).",
+    "code": "int low = 3 ? 5;",
+    "correct": "<",
+    "outcome": "1",
+    "teach": "The < operator tests strict less-than. Because 3 is below 5, low becomes 1. A reading of 5 would produce 0.",
+    "skill": "Comparison Operators"
+  },
+  {
+    "levelId": 4,
+    "id": "d6",
+    "title": "Safety Limit Key",
+    "prompt": "Temperature is 5. Mark it safe for readings of 5 or below, including exactly 5. Predict safe (1 for true or 0 for false).",
+    "code": "int safe = 5 ? 5;",
+    "correct": "<=",
+    "outcome": "1",
+    "teach": "The <= operator includes equality as well as lower values. Because 5 equals the limit of 5, safe becomes 1.",
+    "skill": "Comparison Operators"
+  },
+  {
     "levelId": 5,
     "id": "e1",
     "title": "Reactor Cell",
@@ -261,6 +294,39 @@
     "correct": "!",
     "outcome": "1",
     "teach": "Logical NOT (!) negates truth. Since alarm is 0 (false), !alarm evaluates to 1 (true).",
+    "skill": "Logical Operators"
+  },
+  {
+    "levelId": 5,
+    "id": "e4",
+    "title": "Interlock Cell",
+    "prompt": "The reactor requires both a key and power. The key is present but power is off. Choose the operator implementing this rule and predict activate (1 or 0).",
+    "code": "int hasKey = 1, power = 0;\nint activate = hasKey ? power;",
+    "correct": "&&",
+    "outcome": "0",
+    "teach": "Logical AND requires both operands to be nonzero. Because power is 0, 1 && 0 evaluates to 0.",
+    "skill": "Logical Operators"
+  },
+  {
+    "levelId": 5,
+    "id": "e5",
+    "title": "Offline Relay",
+    "prompt": "A relay activates whenever either the main or backup supply is on. Both are off. Choose the operator implementing this rule and predict active (1 or 0).",
+    "code": "int power = 0, backup = 0;\nint active = power ? backup;",
+    "correct": "||",
+    "outcome": "0",
+    "teach": "Logical OR requires at least one nonzero operand. Because both supplies are 0, 0 || 0 evaluates to 0.",
+    "skill": "Logical Operators"
+  },
+  {
+    "levelId": 5,
+    "id": "e6",
+    "title": "Alarm Inverter",
+    "prompt": "The alarm has a nonzero reading of 7. Negate its truth value using a logical operator and predict safe (1 or 0).",
+    "code": "int alarm = 7;\nint safe = ?alarm;",
+    "correct": "!",
+    "outcome": "0",
+    "teach": "Logical NOT treats any nonzero integer as true and reverses it. Since 7 is nonzero, !7 evaluates to 0.",
     "skill": "Logical Operators"
   }
 ]
